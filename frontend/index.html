@@ -75,34 +75,23 @@
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Top Notification & Exchange Rate Ticker -->
-  <div class="bg-gradient-to-r from-belo-purple/20 via-belo-surface to-belo-green/10 border-b border-white/5 px-3 sm:px-4 py-2.5 text-belo-sm sm:text-belo-base flex items-center justify-between overflow-x-auto no-scrollbar shrink-0">
-    <div class="flex items-center gap-3 sm:gap-4 text-slate-300">
-      <div class="flex items-center gap-1.5 font-semibold text-belo-green-dim">
-        <span class="w-1.5 h-1.5 rounded-full bg-belo-green-dim animate-pulse"></span>
-        <span>Paridades Belo (USDT Bridge):</span>
-      </div>
-      <div class="flex items-center gap-2.5 sm:gap-3 font-mono">
-        <span>🇲🇽 1 USD = <strong>20.45 MXN</strong></span>
-        <span class="text-white/20">|</span>
-        <span>🇨🇴 1 USD = <strong>4,380 COP</strong></span>
-        <span class="text-white/20">|</span>
-        <span>🇦🇷 1 USD = <strong>1,180 ARS</strong></span>
-        <span class="text-white/20">|</span>
-        <span>🇧🇷 1 USD = <strong>5.49 BRL (PIX)</strong></span>
-        <span class="text-white/20">|</span>
-        <span class="text-belo-green-dim font-sans font-medium">⚡ Comisión: <strong>0.0% en BeloTag ($0.00)</strong> (vs 7.5% Bancos)</span>
-      </div>
+  <!-- Barra de confianza (simple) -->
+  <div class="bg-gradient-to-r from-belo-purple/20 via-belo-surface to-belo-green/10 border-b border-white/5 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <span class="belo-badge-live text-belo-caption sm:text-belo-sm">Remesa BeloTag: 0% comisión</span>
+      <span id="ratesLiveBadge" class="text-belo-caption px-2 py-0.5 rounded-full border border-white/10 text-slate-400">Cargando tipo de cambio…</span>
     </div>
-    <div class="flex items-center gap-3 shrink-0 ml-3">
-      <button onclick="toggleModal('rulesModal')" class="hover:text-belo-purple-text text-slate-400 transition flex items-center gap-1 text-belo-sm cursor-pointer">
-        <i class="fa-solid fa-scale-balanced text-belo-purple-soft"></i>
-        <span>Políticas</span>
+    <div class="flex items-center gap-3">
+      <button type="button" onclick="toggleModal('paridadesModal')" class="text-belo-sm sm:text-belo-base text-belo-purple-text hover:text-white font-semibold flex items-center gap-1.5">
+        <i class="fa-solid fa-coins text-belo-green-dim"></i>
+        Ver tipos de cambio
       </button>
-      <button onclick="toggleModal('mcpModal')" class="hover:text-belo-green-dim text-belo-green-dim transition flex items-center gap-1 text-belo-sm font-semibold cursor-pointer">
-        <span class="w-1.5 h-1.5 rounded-full bg-belo-green-dim animate-pulse"></span>
-        <i class="fa-solid fa-microchip"></i>
-        <span>Inspector MCP</span>
+      <button type="button" onclick="toggleModal('rulesModal')" class="text-belo-sm text-slate-400 hover:text-white flex items-center gap-1">
+        <i class="fa-solid fa-circle-question text-belo-purple-soft"></i>
+        Ayuda
+      </button>
+      <button type="button" onclick="toggleModal('mcpModal')" class="judge-only hidden text-belo-sm text-belo-green-dim font-semibold flex items-center gap-1">
+        <i class="fa-solid fa-microchip"></i> Inspector MCP
       </button>
     </div>
   </div>
@@ -118,7 +107,7 @@
             Sponsors: Belo · Sol AI (BuildSol)
           </span>
         </div>
-        <p class="text-belo-sm sm:text-belo-base text-slate-300 font-medium">Banca Agéntica Transfronteriza · Human-in-the-Loop & Anti-Devaluación</p>
+        <p class="text-belo-sm sm:text-belo-base text-slate-300 font-medium">Manda remesas con tu voz · Tú autorizas cada envío</p>
       </div>
     </div>
 
@@ -137,19 +126,20 @@
         </select>
       </div>
 
-      <div class="flex items-center gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl bg-white/5 border border-white/10">
-        <div class="w-2 h-2 rounded-full bg-belo-green-dim animate-ping"></div>
-        <div class="text-right">
-          <p class="text-belo-caption text-slate-400 hidden xs:block">Saldo Disponible (@joseramirez2861)</p>
-          <p class="font-bold font-mono text-belo-green-dim text-belo-sm sm:text-belo-base" id="walletBalanceText">$2,450.00 USDT · 15,000 MXN</p>
+      <div class="flex items-center gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-white/5 border border-white/10 min-w-[10rem]">
+        <div class="w-2 h-2 rounded-full bg-belo-green-dim animate-ping shrink-0"></div>
+        <div class="text-left tabular-nums">
+          <p class="text-belo-caption text-slate-400">Tu saldo (dólares digitales)</p>
+          <p class="font-bold text-white text-belo-base" id="walletUsdtText">—</p>
+          <p class="text-belo-caption text-slate-500 mt-0.5">Aproximado en México</p>
+          <p class="font-semibold text-belo-green-dim text-belo-sm" id="walletMxnText">—</p>
         </div>
       </div>
-      <button onclick="toggleModal('mcpModal')" class="belo-btn-secondary px-2.5 py-1.5 text-belo-sm flex items-center gap-1.5 cursor-pointer">
-        <span class="w-2 h-2 rounded-full bg-belo-green-dim animate-pulse"></span>
+      <button onclick="toggleModal('mcpModal')" class="advanced-only hidden belo-btn-secondary px-2.5 py-1.5 text-belo-sm flex items-center gap-1.5 cursor-pointer">
         <i class="fa-solid fa-microchip"></i>
-        <span class="hidden sm:inline">Inspector MCP</span>
+        <span class="hidden sm:inline">Técnico</span>
       </button>
-      <a href="https://github.com/MetaNetMx/belobridge" target="_blank" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 transition border border-white/10 flex items-center gap-1.5 text-slate-300 text-belo-sm">
+      <a href="https://github.com/MetaNetMx/belobridge" target="_blank" class="advanced-only hidden px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 transition border border-white/10 flex items-center gap-1.5 text-slate-300 text-belo-sm">
         <i class="fa-brands fa-github text-sm"></i>
         <span class="hidden sm:inline">GitHub</span>
       </a>
@@ -166,33 +156,30 @@
       </div>
       <div class="space-y-2">
         <div class="glass p-5 sm:p-6 rounded-2xl rounded-tl-none text-belo-sm sm:text-belo-lg space-y-4 text-slate-100">
-          <p class="font-semibold text-lg sm:text-belo-xl text-white leading-snug">👋 ¡Hola! Soy <span class="belo-text-gradient">BeloBridge</span>, tu agente de remesas con tecnología Belo.</p>
-          <p class="leading-relaxed text-slate-200">Conecto América Latina con <strong class="text-white">USDT/USDC</strong> para liquidar al instante con <strong class="text-belo-green">0.0% de comisión @belotag</strong> frente al ~7.5% de remesadoras tradicionales.</p>
+          <p class="font-semibold text-lg sm:text-belo-xl text-white leading-snug">👋 Hola. Te ayudo a mandar <strong>remesas</strong> a tu familia en Latinoamérica.</p>
+          <p class="leading-relaxed text-slate-200">Puedes <strong class="text-white">escribir o hablar</strong>. Yo te explico cuánto llega y <strong class="text-belo-green">tú confirmas</strong> antes de enviar.</p>
           
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-belo-sm sm:text-belo-base pt-1">
-            <div class="p-2.5 bg-belo-green/10 rounded-xl border border-belo-green/20 space-y-1">
-              <p class="font-bold text-belo-green text-base"><i class="fa-solid fa-fingerprint mr-1"></i> Human-in-the-Loop</p>
-              <p class="text-slate-200 text-belo-sm sm:text-belo-base">Ningún centavo se mueve sin tu autorización previa explícita.</p>
+            <div class="p-3 bg-belo-green/10 rounded-xl border border-belo-green/20 space-y-1">
+              <p class="font-bold text-belo-green text-base"><i class="fa-solid fa-hand-pointer mr-1"></i> Tú decides</p>
+              <p class="text-slate-200">Ningún peso se mueve sin tu autorización.</p>
             </div>
-            <div class="p-2.5 bg-belo-purple/10 rounded-xl border border-belo-purple/20 space-y-1">
-              <p class="font-bold text-belo-purple-text text-base"><i class="fa-solid fa-shield-halved mr-1"></i> Escudo Anti-Devaluación</p>
-              <p class="text-slate-200 text-belo-sm sm:text-belo-base">Blindamos a tu familia contra la inflación en moneda local.</p>
+            <div class="p-3 bg-belo-purple/10 rounded-xl border border-belo-purple/20 space-y-1">
+              <p class="font-bold text-belo-purple-text text-base"><i class="fa-solid fa-piggy-bank mr-1"></i> Sin comisión BeloTag</p>
+              <p class="text-slate-200">0% entre cuentas Belo (mucho menos que bancos).</p>
             </div>
           </div>
 
-          <!-- Botón de Audio de Bienvenida con Voz Soberana Sol AI -->
-          <div class="flex items-center justify-between pt-2 border-t border-white/5 mt-2 flex-wrap gap-2">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-3 border-t border-white/5 mt-2">
             <button 
               id="voiceBtn_welcome"
+              type="button"
               onclick="playVoiceWelcome('voiceBtn_welcome')"
-              class="text-belo-sm text-belo-purple-text hover:text-white bg-belo-purple/10 hover:bg-belo-purple/20 px-3 py-1.5 rounded-xl border border-belo-purple/20 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
-              <i class="fa-solid fa-volume-high text-belo-green-dim"></i>
-              <span id="welcomeVoiceText">🔊 Escuchar Bienvenida (Acento Mexicano 🇲🇽)</span>
+              class="belo-btn-primary w-full sm:w-auto text-belo-base px-4 py-3 flex items-center justify-center gap-2">
+              <i class="fa-solid fa-volume-high"></i>
+              <span id="welcomeVoiceText">Escuchar instrucciones (voz clara)</span>
             </button>
-            <span class="text-belo-caption text-slate-400 flex items-center gap-1 font-mono">
-              <i class="fa-solid fa-microphone-lines text-belo-green-dim text-belo-caption"></i>
-              <span id="activeVoiceLabel">Sol AI: México (v_388px7oworq2gt)</span>
-            </span>
+            <p id="activeVoiceLabel" class="text-belo-sm text-slate-400">Te hablamos en español de México</p>
           </div>
         </div>
       </div>
@@ -200,34 +187,24 @@
 
   </main>
 
-  <!-- Prompt Quick Chips -->
-  <div class="max-w-4xl w-full mx-auto px-3 sm:px-4 pb-2 flex gap-2.5 overflow-x-auto no-scrollbar shrink-0 text-belo-sm sm:text-belo-base text-slate-200">
-    <button onclick="toggleVoiceRecognition()" class="px-3 py-1.5 rounded-full bg-belo-green/15 hover:bg-belo-green/25 border border-belo-green/30 text-belo-green-dim whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer font-bold shadow-sm">
-      <i class="fa-solid fa-microphone text-belo-green-dim animate-pulse"></i>
-      <span>🎙️ Hablar por Micrófono</span>
-    </button>
-    <button onclick="simulateVoiceDictation('Quiero mandar 500 pesos a Colombia a @odramathison')" class="px-3 py-1.5 rounded-full bg-belo-purple/15 hover:bg-belo-purple/25 border border-belo-purple/30 text-belo-purple-text whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer font-medium shadow-sm" title="Simula dictado por voz si no tienes micrófono habilitado">
-      <i class="fa-solid fa-wand-magic-sparkles text-belo-purple-soft"></i>
-      <span>⚡ Test Voz: Mandar a Colombia</span>
-    </button>
-    <button onclick="sendQuick('Quiero mandar 1000 pesos a Colombia a @odramathison')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5">
-      <span>🇲🇽 1,000 MXN a 🇨🇴 @odramathison</span>
-    </button>
-    <button onclick="sendQuick('Envía 50 dólares a mi hermano en Argentina a @hermano_arg')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5">
-      <span>🇺🇸 50 USD a 🇦🇷 @hermano_arg</span>
-    </button>
-    <button onclick="sendQuick('Envía 25 USDT a Brasil por PIX a maria.silva@banco.br')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-belo-green/30 text-belo-green-dim whitespace-nowrap transition flex items-center gap-1.5">
-      <i class="fa-brands fa-pix text-belo-green-dim"></i>
-      <span>🇧🇷 25 USDT a Brasil (PIX)</span>
-    </button>
-    <button onclick="sendQuick('¿Cuál es mi saldo disponible?')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5 text-belo-purple-text">
-      <i class="fa-solid fa-wallet"></i>
-      <span>Consultar mi Billetera</span>
-    </button>
-    <button onclick="sendQuick('¿Cuáles son mis reglas de gasto y límites?')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5 text-belo-green-dim">
-      <i class="fa-solid fa-scale-balanced"></i>
-      <span>Ver Políticas de Banca</span>
-    </button>
+  <!-- Remesas rápidas: desde EE.UU. hacia LATAM -->
+  <div class="max-w-4xl w-full mx-auto px-3 sm:px-4 pb-2 shrink-0 space-y-2">
+    <p class="text-belo-sm text-slate-400 px-1">Desde <strong class="text-white">Estados Unidos</strong> hacia tu familia:</p>
+    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+      <button type="button" onclick="toggleVoiceRecognition()" class="belo-btn-primary shrink-0 px-5 py-3 text-belo-base flex items-center gap-2">
+        <i class="fa-solid fa-microphone"></i>
+        Hablar mi remesa
+      </button>
+    </div>
+    <div class="flex flex-wrap gap-2 text-belo-sm sm:text-belo-base">
+      <button type="button" onclick="sendRemesaCorridor('MX')" class="belo-chip px-4 py-2.5">🇺🇸→🇲🇽 México</button>
+      <button type="button" onclick="sendRemesaCorridor('CO')" class="belo-chip px-4 py-2.5">🇺🇸→🇨🇴 Colombia</button>
+      <button type="button" onclick="sendRemesaCorridor('VE')" class="belo-chip px-4 py-2.5">🇺🇸→🇻🇪 Venezuela</button>
+      <button type="button" onclick="sendRemesaCorridor('AR')" class="belo-chip px-4 py-2.5">🇺🇸→🇦🇷 Argentina</button>
+      <button type="button" onclick="sendRemesaCorridor('BR')" class="belo-chip px-4 py-2.5">🇺🇸→🇧🇷 Brasil (PIX)</button>
+      <button type="button" onclick="sendQuick('¿Cuánto dinero tengo disponible para mandar remesas?')" class="belo-chip px-4 py-2.5">Ver mi saldo</button>
+    </div>
+    <button type="button" onclick="simulateVoiceDictation('Quiero mandar 100 dólares desde Estados Unidos a mi familia en Colombia')" class="judge-only hidden text-belo-caption text-slate-500 underline">Probar voz (jueces)</button>
   </div>
 
   <!-- Floating Voice Listening Banner -->
@@ -289,6 +266,31 @@
     </form>
   </footer>
 
+  <!-- Tipos de cambio (remesas desde EE.UU.) -->
+  <div id="paridadesModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
+    <div class="max-w-lg w-full glass rounded-3xl p-6 border border-white/10 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="belo-heading-lg text-white">Tipos de cambio</h2>
+        <button type="button" onclick="toggleModal('paridadesModal')" class="text-slate-400 hover:text-white p-2" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-belo-sm text-slate-300">Referencia para remesas en dólares (1 USD digital ≈ moneda local). Los montos finales los confirma el agente en el chat.</p>
+      <p id="paridadesModeNote" class="text-belo-caption text-slate-400"></p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-belo-sm sm:text-belo-base text-left border-collapse">
+          <thead>
+            <tr class="text-slate-400 border-b border-white/10">
+              <th class="py-2 pr-2">País</th>
+              <th class="py-2 pr-2">Reciben</th>
+              <th class="py-2">Por 1 USD</th>
+            </tr>
+          </thead>
+          <tbody id="paridadesTableBody" class="tabular-nums text-slate-100"></tbody>
+        </table>
+      </div>
+      <button type="button" onclick="toggleModal('paridadesModal')" class="w-full belo-btn-primary py-3 text-belo-base">Entendido</button>
+    </div>
+  </div>
+
   <!-- Modal de Políticas de Banca Agéntica -->
   <div id="rulesModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
     <div class="max-w-md w-full glass rounded-3xl p-6 border border-white/10 space-y-4 shadow-2xl relative">
@@ -321,7 +323,7 @@
 
         <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
           <p class="font-bold text-white flex items-center justify-between">
-            <span>🔑 Human-in-the-Loop Obligatorio:</span>
+            <span>🔑 Tú debes autorizar:</span>
             <span class="text-belo-green-dim font-mono font-semibold">Token de 120s</span>
           </p>
           <p class="text-belo-sm text-slate-400">Tokens criptográficos de un solo uso. Impide Replay Attacks y ejecuciones no consentidas.</p>
@@ -332,7 +334,7 @@
             <span>💰 Comisión Fija Transparente:</span>
             <span class="text-belo-green-dim font-mono font-semibold">0.0% en BeloTag ($0.00)</span>
           </p>
-          <p class="text-belo-sm text-slate-400">Transferencias internas gratis e instantáneas vs ~7.5% de remesadoras tradicionales.</p>
+          <p class="text-belo-sm text-slate-400">Remesas entre cuentas Belo sin comisión vs ~7.5% de remesadoras tradicionales.</p>
         </div>
       </div>
 
@@ -436,14 +438,111 @@
     </div>
   </div>
 
+  <script src="/static/format.js"></script>
   <script>
     const chatContainer = document.getElementById('chatContainer');
     const userInput = document.getElementById('userInput');
     const sendBtn = document.getElementById('sendBtn');
     const micBtn = document.getElementById('micBtn');
     const micIcon = document.getElementById('micIcon');
-    const walletBalanceText = document.getElementById('walletBalanceText');
+    const walletUsdtText = document.getElementById('walletUsdtText');
+    const walletMxnText = document.getElementById('walletMxnText');
     const toastContainer = document.getElementById('toastContainer');
+
+    const UI = { judge: false, advanced: false, dev: false };
+
+    const PARIDADES_DEMO = [
+      { country: 'México', flag: '🇲🇽', code: 'MXN', rate: 20.45 },
+      { country: 'Colombia', flag: '🇨🇴', code: 'COP', rate: 4380 },
+      { country: 'Venezuela', flag: '🇻🇪', code: 'USD', rate: 1, note: 'Cuenta Belo' },
+      { country: 'Argentina', flag: '🇦🇷', code: 'ARS', rate: 1180 },
+      { country: 'Brasil', flag: '🇧🇷', code: 'BRL', rate: 5.49, note: 'PIX' }
+    ];
+
+    const REMESA_CORRIDOR_PROMPTS = {
+      MX: 'Quiero mandar una remesa de 100 dólares desde Estados Unidos a mi familia en México',
+      CO: 'Quiero mandar una remesa de 100 dólares desde Estados Unidos a mi familia en Colombia',
+      VE: 'Quiero mandar una remesa de 100 dólares desde Estados Unidos a mi familia en Venezuela',
+      AR: 'Quiero mandar una remesa de 100 dólares desde Estados Unidos a mi familia en Argentina',
+      BR: 'Quiero mandar una remesa de 100 dólares desde Estados Unidos a Brasil por PIX'
+    };
+
+    function applyUIMode() {
+      const params = new URLSearchParams(window.location.search);
+      const modo = (params.get('modo') || '').toLowerCase();
+      UI.judge = modo === 'juez';
+      UI.advanced = modo === 'avanzado' || UI.judge;
+      UI.dev = params.get('dev') === '1';
+
+      document.querySelectorAll('.judge-only').forEach((el) => {
+        el.classList.toggle('hidden', !UI.judge);
+        if (UI.judge) el.classList.add('flex');
+      });
+      document.querySelectorAll('.advanced-only').forEach((el) => {
+        el.classList.toggle('hidden', !UI.advanced);
+        if (UI.advanced) el.classList.add('flex');
+      });
+
+      if (UI.judge) showToast('Modo juez: herramientas técnicas visibles.', 'info');
+    }
+
+    function formatRateCell(row) {
+      if (row.note === 'PIX') return `${row.rate.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} BRL`;
+      if (row.code === 'COP' || row.code === 'ARS') return `${row.rate.toLocaleString('es-LA')} ${row.code}`;
+      return `${row.rate.toLocaleString('es-MX', { minimumFractionDigits: 2 })} ${row.code}`;
+    }
+
+    function renderParidadesTable() {
+      const body = document.getElementById('paridadesTableBody');
+      if (!body) return;
+      body.innerHTML = PARIDADES_DEMO.map((row) => `
+        <tr class="border-b border-white/5">
+          <td class="py-2.5 pr-2">${row.flag} ${row.country}</td>
+          <td class="py-2.5 pr-2 text-slate-300">${row.note || 'Belo / local'}</td>
+          <td class="py-2.5 font-semibold text-belo-green-dim">${formatRateCell(row)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function updateRatesLiveBadge() {
+      const badge = document.getElementById('ratesLiveBadge');
+      const note = document.getElementById('paridadesModeNote');
+      let live = false;
+      try {
+        const res = await fetch('/api/mcp-status');
+        if (res.ok) {
+          const data = await res.json();
+          live = !!data.connected;
+        }
+      } catch (_) {}
+
+      const label = live ? 'Tipos de cambio en vivo' : 'Modo demostración';
+      const cls = live
+        ? 'text-belo-green-dim border-belo-green/40 bg-belo-green/10'
+        : 'text-amber-200/90 border-amber-500/30 bg-amber-500/10';
+      if (badge) {
+        badge.textContent = label;
+        badge.className = `text-belo-caption sm:text-belo-sm px-2 py-0.5 rounded-full border ${cls}`;
+      }
+      if (note) {
+        note.textContent = live
+          ? 'Conectados a Belo en tiempo real. La cotización final puede variar segundos.'
+          : 'Demostración: los números son de ejemplo hasta que la conexión en vivo esté activa.';
+      }
+    }
+
+    function sendRemesaCorridor(code) {
+      const text = REMESA_CORRIDOR_PROMPTS[code];
+      if (!text) return;
+      sendQuick(text);
+    }
+
+    function voiceLabelForRegion(region) {
+      const info = REGION_INFO[region] || REGION_INFO['MX'];
+      let label = `Voz clara en español (${info.name})`;
+      if (UI.dev) label += ` · ref técnica ${info.voiceId}`;
+      return label;
+    }
 
     // Catálogo Soberano de Voces Regionales de Sol AI (BuildSol)
     const REGION_INFO = {
@@ -495,12 +594,12 @@
       const info = REGION_INFO[region];
       const welcomeText = document.getElementById('welcomeVoiceText');
       if (welcomeText) {
-        welcomeText.innerText = `🔊 Escuchar Bienvenida (Acento ${info.name} ${info.flag})`;
+        welcomeText.innerText = `Escuchar instrucciones (${info.name} ${info.flag})`;
       }
 
       const activeLabel = document.getElementById('activeVoiceLabel');
       if (activeLabel) {
-        activeLabel.innerText = `Sol AI: ${info.name} (${info.voiceId})`;
+        activeLabel.innerText = voiceLabelForRegion(region);
       }
 
       if (!silent) {
@@ -519,6 +618,9 @@
 
     // Cargar Saldo de Billetera y Región al Iniciar
     window.addEventListener('DOMContentLoaded', () => {
+      applyUIMode();
+      renderParidadesTable();
+      updateRatesLiveBadge();
       loadWalletBalance();
       setUserRegion(detectUserRegion(), true);
     });
@@ -560,9 +662,19 @@
         if (res.ok) {
           const data = await res.json();
           const w = data.wallet;
-          const usdt = w.balances.USDT ? `$${w.balances.USDT.toLocaleString('en-US', {minimumFractionDigits: 2})} USDT` : '$0.00 USDT';
-          const mxn = w.balances.MXN ? `${w.balances.MXN.toLocaleString('es-MX', {minimumFractionDigits: 0})} MXN` : '0 MXN';
-          walletBalanceText.innerText = `${usdt} · ${mxn}`;
+          const usdtVal = w.balances.USDT ?? 0;
+          const mxnVal = w.balances.MXN ?? 0;
+          const fmt = window.BeloFormat || {};
+          if (walletUsdtText) {
+            walletUsdtText.innerText = fmt.formatMoney
+              ? fmt.formatMoney(usdtVal, 'USDT')
+              : `$${usdtVal.toLocaleString('en-US', { minimumFractionDigits: 2 })} USDT`;
+          }
+          if (walletMxnText) {
+            walletMxnText.innerText = fmt.formatMoney
+              ? fmt.formatMoney(mxnVal, 'MXN')
+              : `${mxnVal.toLocaleString('es-MX')} MXN`;
+          }
         }
 
         // Consultar estado de conexión del MCP oficial
@@ -848,7 +960,7 @@
             <div class="flex items-center justify-between pb-3 border-b border-white/10 text-belo-sm">
               <div class="flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-belo-green-dim animate-pulse"></span>
-                <span class="font-bold text-white tracking-wide">Propuesta Transfronteriza Human-in-the-Loop</span>
+                <span class="font-bold text-white tracking-wide">Tu remesa — revisa y autoriza</span>
               </div>
               <span id="ttlBadge_${tokenSafe}" class="font-mono text-belo-caption text-belo-green-dim bg-belo-green/10 px-2 py-0.5 rounded border border-belo-green/30 font-semibold">
                 ⏳ ${q.ttlSeconds || 60}s garantizados
@@ -927,7 +1039,7 @@
               <div class="flex items-center justify-between text-belo-sm">
                 <span class="font-bold text-belo-purple-text flex items-center gap-1.5">
                   <i class="fa-solid fa-shield-halved text-belo-green-dim"></i>
-                  <span>Aprobación Human-in-the-Loop:</span>
+                  <span>Tu autorización:</span>
                 </span>
                 <span class="text-belo-caption font-mono text-belo-green-dim font-bold" id="timer_${tokenSafe}">60s</span>
               </div>
@@ -1041,7 +1153,7 @@
           origin: { y: 0.6 }
         });
 
-        showToast('¡Transferencia completada y verificada!', 'success');
+        showToast('¡Remesa completada y verificada!', 'success');
         loadWalletBalance();
 
         const parent = btn.parentElement;
@@ -1052,7 +1164,7 @@
             <div class="flex items-center justify-between text-belo-green-dim font-bold text-sm">
               <span class="flex items-center gap-1.5">
                 <i class="fa-solid fa-circle-check text-base"></i>
-                <span>¡Transferencia Exitosa e Instantánea!</span>
+                <span>¡Remesa enviada al instante!</span>
               </span>
               <button onclick="copyToClipboard('${txIdSafe}', 'ID de Transacción')" class="text-slate-400 hover:text-white transition text-belo-sm flex items-center gap-1 font-normal bg-white/5 px-2 py-0.5 rounded">
                 <i class="fa-regular fa-copy"></i> Copiar ID
