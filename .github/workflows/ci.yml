@@ -1,0 +1,41 @@
+name: BeloBridge CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'pip'
+
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install httpx
+
+    - name: Verify Backend Integrity and Syntax
+      run: |
+        python -c "from backend.main import app; print('App title verified:', app.title)"
+        python -c "from backend.belo_client import BeloService; print('BeloService loaded successfully')"
+        python -c "from backend.voice_service import BuildSolVoiceService; print('BuildSolVoiceService loaded successfully')"
+        python -c "from backend.security_utils import scrub_secrets; print('Security scrub test:', scrub_secrets('sol_1234567890abcdef'))"
+
+    - name: Run E2E Verification Test Suite
+      run: |
+        python backend/test_e2e_v3.py

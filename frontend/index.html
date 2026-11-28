@@ -147,6 +147,21 @@
               <p class="text-slate-300 text-[11px]">Blindamos a tu familia contra la inflación en moneda local.</p>
             </div>
           </div>
+
+          <!-- Botón de Audio de Bienvenida con Voz Soberana Sol AI -->
+          <div class="flex items-center justify-between pt-2 border-t border-white/5 mt-2">
+            <button 
+              id="voiceBtn_welcome"
+              onclick="playVoiceSpeech('voiceBtn_welcome', 'Hola, soy BeloBridge, tu agente de remesas transfronterizas con tecnología de Belo y la voz soberana de Sol AI. Transfiero al instante entre México, Colombia, Argentina y Brasil con cero por ciento de comisión. ¿A quién deseas enviar hoy?', 'MX')"
+              class="text-[11px] text-purple-300 hover:text-white bg-purple-500/10 hover:bg-purple-500/20 px-3 py-1.5 rounded-xl border border-purple-500/20 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+              <i class="fa-solid fa-volume-high text-emerald-400"></i>
+              <span>🔊 Escuchar Bienvenida (Voz Sol AI)</span>
+            </button>
+            <span class="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
+              <i class="fa-solid fa-microphone-lines text-emerald-400 text-[10px]"></i>
+              <span>Sol AI Voice Active</span>
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -155,6 +170,10 @@
 
   <!-- Prompt Quick Chips -->
   <div class="max-w-4xl w-full mx-auto px-3 sm:px-4 pb-2 flex gap-2 overflow-x-auto no-scrollbar shrink-0 text-xs text-slate-300">
+    <button onclick="toggleVoiceRecognition()" class="px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer font-bold shadow-sm">
+      <i class="fa-solid fa-microphone text-emerald-400 animate-pulse"></i>
+      <span>🎙️ Hablar por Micrófono</span>
+    </button>
     <button onclick="sendQuick('Quiero mandar 1000 pesos a Colombia a @odramathison')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5">
       <span>🇲🇽 1,000 MXN a 🇨🇴 @odramathison</span>
     </button>
@@ -443,7 +462,7 @@
       handleSend(new Event('submit'));
     }
 
-    function toggleVoiceRecognition() {
+    async function toggleVoiceRecognition() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
         showToast('Tu navegador no soporta dictado por voz (Web Speech API). Prueba en Chrome o Edge.', 'error');
@@ -451,36 +470,75 @@
       }
 
       if (isListening && activeRecognition) {
-        activeRecognition.stop();
+        try { activeRecognition.stop(); } catch(e) {}
+        isListening = false;
+        activeRecognition = null;
+        micIcon.className = 'fa-solid fa-microphone text-base';
+        micBtn.classList.remove('bg-emerald-500/10', 'pulse-ring');
+        userInput.placeholder = "Escribe o habla: 'Quiero mandar 500 pesos a Colombia a @odramathison'...";
         return;
+      }
+
+      // Solicitar permiso de micrófono al navegador mediante getUserMedia para forzar el diálogo de permisos
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(track => track.stop());
+        } catch (permErr) {
+          console.warn('Permiso de micrófono:', permErr);
+          if (permErr.name === 'NotAllowedError' || permErr.name === 'PermissionDeniedError') {
+            showToast('⚠️ Permiso de micrófono denegado. Haz clic en el ícono de permisos en la barra de direcciones y selecciona "Permitir".', 'error');
+            return;
+          }
+        }
       }
 
       try {
         const recognition = new SpeechRecognition();
         activeRecognition = recognition;
-        recognition.lang = 'es-419';
+        
+        // Español universal
+        recognition.lang = (navigator.language && navigator.language.startsWith('es')) ? navigator.language : 'es-MX';
         recognition.continuous = false;
         recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
 
         recognition.onstart = () => {
           isListening = true;
           micIcon.className = 'fa-solid fa-microphone-lines text-emerald-400 animate-pulse text-base';
           micBtn.classList.add('bg-emerald-500/10', 'pulse-ring');
-          userInput.placeholder = 'Escuchando tu orden de remesa en vivo...';
-          showToast('Micrófono activo: Dicta tu orden de remesa.', 'info');
+          userInput.placeholder = '🎙️ Escuchando tu orden de remesa... (habla ahora)';
+          showToast('🎙️ Micrófono activo: Dicta tu orden de remesa ahora.', 'info');
         };
 
         recognition.onresult = (event) => {
+          if (!event.results || !event.results[0] || !event.results[0][0]) return;
           const transcript = event.results[0][0].transcript;
           userInput.value = transcript;
           wasLastTurnVoice = true;
-          showToast(`Dictado reconocido: "${transcript}"`, 'success');
+          showToast(`🎙️ Dictado reconocido: "${transcript}"`, 'success');
           handleSend(new Event('submit'));
         };
 
         recognition.onerror = (event) => {
-          console.error('Speech recognition error', event.error);
-          showToast('No se detectó audio o el permiso fue denegado.', 'error');
+          console.error('Speech recognition error:', event.error);
+          isListening = false;
+          activeRecognition = null;
+          micIcon.className = 'fa-solid fa-microphone text-base';
+          micBtn.classList.remove('bg-emerald-500/10', 'pulse-ring');
+          userInput.placeholder = "Escribe o habla: 'Quiero mandar 500 pesos a Colombia a @odramathison'...";
+
+          if (event.error === 'not-allowed') {
+            showToast('⚠️ Permiso de micrófono bloqueado. Haz clic en el candado del navegador y permite el micrófono.', 'error');
+          } else if (event.error === 'no-speech') {
+            showToast('No se escuchó ninguna voz. Vuelve a presionar el micrófono y habla claro.', 'info');
+          } else if (event.error === 'audio-capture') {
+            showToast('No se detectó ningún micrófono conectado en tu equipo.', 'error');
+          } else if (event.error === 'network') {
+            showToast('Fallo de red en el servicio de voz de Google. Prueba escribiendo en el chat.', 'error');
+          } else {
+            showToast('Aviso de micrófono: ' + event.error, 'info');
+          }
         };
 
         recognition.onend = () => {
@@ -494,7 +552,7 @@
         recognition.start();
       } catch (err) {
         console.error('Speech initialization error', err);
-        showToast('Error al iniciar el micrófono.', 'error');
+        showToast('Error al iniciar el micrófono: ' + err.message, 'error');
       }
     }
 
