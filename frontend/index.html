@@ -90,7 +90,7 @@
 
   <div id="appFrame">
   <!-- Saldo (colapsable en móvil para dejar sitio al chat) -->
-  <div id="walletStrip" class="wallet-collapsed shrink-0 px-3 sm:px-6 py-2 sm:py-3.5 border-b border-belo-green/20 bg-belo-surface/95 sm:bg-gradient-to-b sm:from-belo-surface sm:to-belo-ink max-sm:wallet-collapsed">
+  <div id="walletStrip" class="wallet-collapsed shrink-0 px-3 sm:px-6 py-2 sm:py-3.5 border-b border-belo-green/20 bg-belo-surface/95 sm:bg-gradient-to-b sm:from-belo-surface sm:to-belo-ink">
     <button type="button" id="walletStripToggle" class="max-sm:w-full max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-2 sm:hidden text-left py-1" onclick="toggleWalletStrip()" aria-expanded="false" aria-controls="walletStripBody">
       <span class="flex items-center gap-2 min-w-0 flex-1">
         <span id="walletLivePillCompact" class="hidden text-belo-caption px-1.5 py-0.5 rounded-full border border-belo-green/40 text-belo-green-dim font-semibold shrink-0">En vivo</span>
@@ -108,8 +108,8 @@
           </span>
           <span id="walletTag" class="text-belo-caption text-slate-500 truncate"></span>
         </div>
-        <p class="text-belo-caption text-slate-400 max-sm:hidden sm:block" id="walletPrimaryLabel">Tu saldo en Belo</p>
-        <p class="font-bold text-white text-belo-xl sm:text-3xl tracking-tight max-sm:hidden sm:block" id="walletUsdtText">Cargando…</p>
+        <p class="text-belo-caption text-slate-400" id="walletPrimaryLabel">Tu saldo en Belo</p>
+        <p class="font-bold text-white text-belo-xl sm:text-3xl tracking-tight" id="walletUsdtText">Cargando…</p>
         <p class="text-belo-sm text-slate-400 mt-1 max-sm:text-belo-caption" id="walletSecondaryLine">
           <span id="walletLocalLabel">En tu moneda local</span>:
           <span class="text-belo-green-dim font-semibold" id="walletMxnText">—</span>
@@ -1702,7 +1702,7 @@
     }
 
     function scrollToBottom() {
-      chatContainer.scrollTop = chatContainer.scrollHeight;
+      scrollChatToEnd(true);
     }
   </script>
 </body>
