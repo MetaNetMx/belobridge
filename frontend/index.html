@@ -68,15 +68,20 @@
         <span class="text-white/20">|</span>
         <span>🇦🇷 1 USD = <strong>1,180 ARS</strong></span>
         <span class="text-white/20">|</span>
-        <span>🇧🇷 1 USD = <strong>5.85 BRL</strong></span>
+        <span>🇧🇷 1 USD = <strong>5.49 BRL (PIX)</strong></span>
         <span class="text-white/20">|</span>
-        <span class="text-emerald-400 font-sans font-medium">⚡ Comisión: <strong>0.8%</strong> (vs 7.5% Bancos)</span>
+        <span class="text-emerald-400 font-sans font-medium">⚡ Comisión: <strong>0.0% en BeloTag ($0.00)</strong> (vs 7.5% Bancos)</span>
       </div>
     </div>
     <div class="flex items-center gap-3 shrink-0 ml-3">
-      <button onclick="toggleModal('rulesModal')" class="hover:text-purple-300 text-slate-400 transition flex items-center gap-1 text-[11px]">
+      <button onclick="toggleModal('rulesModal')" class="hover:text-purple-300 text-slate-400 transition flex items-center gap-1 text-[11px] cursor-pointer">
         <i class="fa-solid fa-scale-balanced text-purple-400"></i>
-        <span>Políticas de Banca Agéntica</span>
+        <span>Políticas</span>
+      </button>
+      <button onclick="toggleModal('mcpModal')" class="hover:text-emerald-300 text-emerald-400 transition flex items-center gap-1 text-[11px] font-semibold cursor-pointer">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <i class="fa-solid fa-microchip"></i>
+        <span>Inspector MCP</span>
       </button>
     </div>
   </div>
@@ -98,7 +103,7 @@
       </div>
     </div>
 
-    <!-- Live Smart Wallet Pill (Visible en Móvil y Desktop) -->
+    <!-- Live Smart Wallet Pill & Actions -->
     <div class="flex items-center gap-2 sm:gap-3 text-xs">
       <div class="flex items-center gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl bg-white/5 border border-white/10">
         <div class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></div>
@@ -107,6 +112,11 @@
           <p class="font-bold font-mono text-emerald-300 text-[11px] sm:text-xs" id="walletBalanceText">$2,450.00 USDT · 15,000 MXN</p>
         </div>
       </div>
+      <button onclick="toggleModal('mcpModal')" class="px-2.5 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 transition border border-purple-500/30 flex items-center gap-1.5 text-purple-300 text-xs font-semibold cursor-pointer">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <i class="fa-solid fa-microchip"></i>
+        <span class="hidden sm:inline">Inspector MCP</span>
+      </button>
       <a href="https://github.com/MetaNetMx/belobridge" target="_blank" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 transition border border-white/10 flex items-center gap-1.5 text-slate-300 text-xs">
         <i class="fa-brands fa-github text-sm"></i>
         <span class="hidden sm:inline">GitHub</span>
@@ -125,7 +135,7 @@
       <div class="space-y-2">
         <div class="glass p-4 sm:p-5 rounded-2xl rounded-tl-none text-xs sm:text-sm space-y-3 text-slate-200">
           <p class="font-semibold text-purple-300">👋 ¡Hola! Soy BeloBridge, tu Agente Financiero de Remesas y Pagos Transfronterizos con tecnología Belo.</p>
-          <p class="leading-relaxed">Conecto América Latina usando los <strong>Dólares Digitales de Belo (USDT/USDC)</strong> para liquidar transferencias al instante con solo <strong>0.8%</strong> de comisión vs el 7.5% de remesadoras tradicionales.</p>
+          <p class="leading-relaxed">Conecto América Latina usando los <strong>Dólares Digitales de Belo (USDT/USDC)</strong> para liquidar transferencias al instante con <strong>0.0% de comisión entre cuentas Belo (@belotag)</strong> vs el 7.5% de remesadoras tradicionales.</p>
           
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
             <div class="p-2.5 bg-emerald-500/10 rounded-xl border border-emerald-500/20 space-y-1">
@@ -150,6 +160,10 @@
     </button>
     <button onclick="sendQuick('Envía 50 dólares a mi hermano en Argentina a @hermano_arg')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5">
       <span>🇺🇸 50 USD a 🇦🇷 @hermano_arg</span>
+    </button>
+    <button onclick="sendQuick('Envía 25 USDT a Brasil por PIX a maria.silva@banco.br')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-emerald-500/30 text-emerald-300 whitespace-nowrap transition flex items-center gap-1.5">
+      <i class="fa-brands fa-pix text-emerald-400"></i>
+      <span>🇧🇷 25 USDT a Brasil (PIX)</span>
     </button>
     <button onclick="sendQuick('¿Cuál es mi saldo disponible?')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5 text-purple-300">
       <i class="fa-solid fa-wallet"></i>
@@ -234,14 +248,78 @@
         <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
           <p class="font-bold text-white flex items-center justify-between">
             <span>💰 Comisión Fija Transparente:</span>
-            <span class="text-emerald-400 font-mono font-semibold">0.8%</span>
+            <span class="text-emerald-400 font-mono font-semibold">0.0% en BeloTag ($0.00)</span>
           </p>
-          <p class="text-[11px] text-slate-400">Liquidación en 2 segundos vía Dólares Digitales Belo vs ~7.5% de remesadoras tradicionales.</p>
+          <p class="text-[11px] text-slate-400">Transferencias internas gratis e instantáneas vs ~7.5% de remesadoras tradicionales.</p>
         </div>
       </div>
 
       <button onclick="toggleModal('rulesModal')" class="w-full bg-white/10 hover:bg-white/15 py-2.5 rounded-xl text-xs font-semibold text-white transition">
         Entendido
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Inspector MCP Oficial de Belo -->
+  <div id="mcpModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="glass w-full max-w-2xl rounded-2xl p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto border border-purple-500/30">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+          <h3 class="font-bold text-base text-white">Inspector MCP · Servidor Oficial Belo B2B</h3>
+        </div>
+        <button onclick="toggleModal('mcpModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
+          <p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Endpoint Conectado</p>
+          <p class="font-mono text-emerald-400 font-bold text-xs truncate">https://b2b.belo.app/mcp</p>
+          <p class="text-[10px] text-slate-400">Protocolo: Model Context Protocol (MCP) JSON-RPC 2.0</p>
+        </div>
+        <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
+          <p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Autenticación OAuth 2.0</p>
+          <p class="font-mono text-purple-300 font-bold text-xs">Bifrost (https://bifrost.belo.app)</p>
+          <p class="text-[10px] text-emerald-400">Bearer Token Activo (Auto-refresco habilitado)</p>
+        </div>
+      </div>
+
+      <!-- 5 Tools del Hackathon -->
+      <div class="space-y-2">
+        <p class="text-xs font-bold text-slate-300">Herramientas Oficiales de Belo Integradas:</p>
+        <div class="space-y-1.5 text-xs font-mono">
+          <div class="p-2.5 rounded-lg bg-black/30 border border-emerald-500/20 flex items-center justify-between">
+            <div><strong class="text-emerald-400">1. belo_get_balances</strong> <span class="text-slate-400 text-[11px] font-sans">· Saldos y rendimientos reales</span></div>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px]">USDT 3.32% · BRL 17.3% · ARS 19%</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-emerald-500/20 flex items-center justify-between">
+            <div><strong class="text-emerald-400">2. belo_list_contacts</strong> <span class="text-slate-400 text-[11px] font-sans">· Directorio y libreta Belo</span></div>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px]">Directorio Activo</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-emerald-500/20 flex items-center justify-between">
+            <div><strong class="text-emerald-400">3. belo_preview_transfer</strong> <span class="text-slate-400 text-[11px] font-sans">· Cotización TTL 60s</span></div>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold">0% Comisión BeloTag</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-emerald-500/20 flex items-center justify-between">
+            <div><strong class="text-emerald-400">4. belo_confirm_transfer</strong> <span class="text-slate-400 text-[11px] font-sans">· Liquidación con Idempotency-Key</span></div>
+            <span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 text-[10px]">Human-in-the-Loop</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-emerald-500/20 flex items-center justify-between">
+            <div><strong class="text-emerald-400">5. belo_preview_pix_payout</strong> <span class="text-slate-400 text-[11px] font-sans">· Pagar como local en Brasil</span></div>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px]">Par USDT/BRL Live</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 bg-purple-950/20 rounded-xl border border-purple-500/20 text-[11px] text-slate-300">
+        <p class="font-semibold text-purple-300 mb-1">⚡ Modo Híbrido Resiliente:</p>
+        <p>BeloBridge opera contra la API de Belo en tiempo real. En caso de microcortes de red o latencia durante pitches, el Sticky Circuit Breaker preserva la experiencia sin bloquear transacciones.</p>
+      </div>
+
+      <button onclick="toggleModal('mcpModal')" class="w-full bg-gradient-to-r from-purple-600 to-emerald-500 hover:from-purple-500 hover:to-emerald-400 py-2.5 rounded-xl text-xs font-semibold text-white transition">
+        Cerrar Inspector
       </button>
     </div>
   </div>
@@ -305,6 +383,15 @@
           const usdt = w.balances.USDT ? `$${w.balances.USDT.toLocaleString('en-US', {minimumFractionDigits: 2})} USDT` : '$0.00 USDT';
           const mxn = w.balances.MXN ? `${w.balances.MXN.toLocaleString('es-MX', {minimumFractionDigits: 0})} MXN` : '0 MXN';
           walletBalanceText.innerText = `${usdt} · ${mxn}`;
+        }
+
+        // Consultar estado de conexión del MCP oficial
+        const mcpRes = await fetch('/api/mcp-status');
+        if (mcpRes.ok) {
+          const mcpData = await mcpRes.json();
+          if (mcpData.connected) {
+            console.log('✅ Belo B2B MCP Live Conectado:', mcpData);
+          }
         }
       } catch (e) {
         console.warn('Error loading wallet balance', e);
@@ -494,8 +581,8 @@
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 <span class="font-bold text-white tracking-wide">Propuesta Transfronteriza Human-in-the-Loop</span>
               </div>
-              <span class="font-mono text-[10px] text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/20">
-                TTL: ${q.ttlSeconds || 120}s
+              <span id="ttlBadge_${tokenSafe}" class="font-mono text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30 font-semibold">
+                ⏳ ${q.ttlSeconds || 60}s garantizados
               </span>
             </div>
 
@@ -506,11 +593,11 @@
                   <i class="fa-solid fa-bolt"></i>
                 </span>
                 <div>
-                  <p class="font-bold text-emerald-300 text-[11px] sm:text-xs">Comisión Belo: 0.8% ($${beloFeeNum.toFixed(2)} USD)</p>
-                  <p class="text-[10px] text-slate-300">Ahorro neto familiar: <strong class="text-emerald-400">+${percentSaved}% (+$${savingsNum.toFixed(2)} USD)</strong></p>
+                  <p class="font-bold text-emerald-300 text-[11px] sm:text-xs">Comisión BeloTag: 0.0% ($0.00 USD - 100% Gratis)</p>
+                  <p class="text-[10px] text-slate-300">Ahorro neto familiar: <strong class="text-emerald-400">+100% en comisiones (+$${savingsNum.toFixed(2)} USD)</strong></p>
                 </div>
               </div>
-              <span class="text-[10px] font-mono text-purple-300 bg-black/40 px-2 py-0.5 rounded border border-white/5">
+              <span class="text-[10px] font-mono text-emerald-400 bg-black/40 px-2 py-0.5 rounded border border-emerald-500/30 font-semibold">
                 &lt; 2s liquidación
               </span>
             </div>
@@ -523,11 +610,11 @@
                 <p class="text-[10px] text-slate-400">~$${q.source.amountUsd.toFixed(2)} USD</p>
               </div>
               <div class="flex-1 flex flex-col items-center px-2 sm:px-3">
-                <span class="text-[9px] sm:text-[10px] text-emerald-400 font-mono font-medium">Belo USDT Bridge</span>
+                <span class="text-[9px] sm:text-[10px] text-emerald-400 font-mono font-medium">Belo Live MCP</span>
                 <div class="w-full h-0.5 bg-gradient-to-r from-purple-500 via-emerald-400 to-teal-400 my-1 relative">
                   <span class="absolute left-1/2 -top-1 -translate-x-1/2 w-2 h-2 rounded-full bg-emerald-400"></span>
                 </div>
-                <span class="text-[9px] text-slate-400">Liquidación Inmediata</span>
+                <span class="text-[9px] text-slate-400">0% Comisión · Rápido</span>
               </div>
               <div class="text-center">
                 <p class="text-[10px] text-slate-400">Destino (${recipientSafe})</p>
@@ -546,11 +633,11 @@
               <!-- Barra Belo -->
               <div class="space-y-1">
                 <div class="flex justify-between text-[11px]">
-                  <span class="text-emerald-300 font-medium">BeloBridge (0.8%):</span>
-                  <span class="font-mono text-emerald-400 font-bold">$${beloFeeNum.toFixed(2)} USD · Inmediato</span>
+                  <span class="text-emerald-300 font-medium">BeloBridge (0.0%):</span>
+                  <span class="font-mono text-emerald-400 font-bold">$0.00 USD · 100% Gratis</span>
                 </div>
                 <div class="w-full bg-white/5 rounded-full h-2">
-                  <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 rounded-full transition-all duration-500" style="width: ${beloBarPercent.toFixed(1)}%"></div>
+                  <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 rounded-full transition-all duration-500" style="width: 2%"></div>
                 </div>
               </div>
 
@@ -566,21 +653,58 @@
               </div>
             </div>
 
-            <!-- Escudo Anti-Devaluación -->
-            <div class="p-2.5 bg-purple-500/10 rounded-xl border border-purple-500/20 text-[11px] text-slate-300 flex items-start gap-2">
-              <i class="fa-solid fa-shield-halved text-purple-400 mt-0.5 text-xs"></i>
-              <p>${escapeHtml(q.inflationShield.explanation)}</p>
+            <!-- Caja de Confirmación Human-in-the-Loop y OTP Seguro -->
+            <div class="p-3 bg-purple-950/30 rounded-xl border border-purple-500/20 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-purple-300 flex items-center gap-1.5">
+                  <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                  <span>Aprobación Human-in-the-Loop:</span>
+                </span>
+                <span class="text-[10px] font-mono text-emerald-400 font-bold" id="timer_${tokenSafe}">60s</span>
+              </div>
+              <p class="text-[10px] text-slate-400">El agente nunca transfiere sin autorización humana explícita. Introduce tu código o confirma directamente:</p>
+              <div class="flex items-center gap-2">
+                <input type="password" id="otp_${tokenSafe}" placeholder="Código OTP de verificación (opcional)" maxlength="8" class="bg-black/50 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500 flex-1 font-mono tracking-wider">
+              </div>
             </div>
 
             <!-- Botón de Aprobación Obligatoria -->
             <button 
               id="btnConfirm_${tokenSafe}"
               onclick="confirmTransfer(this, '${tokenSafe}', '${recipientSafe}')"
-              class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 py-3 rounded-xl text-xs font-bold text-white transition shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2">
+              class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 py-3 rounded-xl text-xs font-bold text-white transition shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer">
               <i class="fa-solid fa-fingerprint text-base"></i>
-              <span>Aprobar y Transferir en Belo (Human-in-the-Loop)</span>
+              <span>Aprobar y Transferir en Belo ($0 Comisión)</span>
             </button>
           </div>
+        `;
+
+        // Activar temporizador de cuenta regresiva de 60 segundos
+        setTimeout(() => {
+          let timeLeft = q.ttlSeconds || 60;
+          const interval = setInterval(() => {
+            timeLeft--;
+            const timerEl = document.getElementById('timer_' + tokenSafe);
+            const badgeEl = document.getElementById('ttlBadge_' + tokenSafe);
+            if (timeLeft > 0) {
+              if (timerEl) timerEl.innerText = timeLeft + 's';
+              if (badgeEl) badgeEl.innerText = '⏳ ' + timeLeft + 's garantizados';
+            } else {
+              clearInterval(interval);
+              if (timerEl) timerEl.innerText = 'Expirada';
+              if (badgeEl) {
+                badgeEl.innerText = '❌ Expirada';
+                badgeEl.className = 'font-mono text-[10px] text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/30';
+              }
+              const btn = document.getElementById('btnConfirm_' + tokenSafe);
+              if (btn) {
+                btn.disabled = true;
+                btn.className = 'w-full bg-slate-800 text-slate-400 py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 cursor-not-allowed';
+                btn.innerHTML = '<i class="fa-solid fa-clock-rotate-left"></i> <span>Cotización expirada · Solicita una nueva en el chat</span>';
+              }
+            }
+          }, 1000);
+        }, 50);
         `;
       }
 
@@ -603,6 +727,8 @@
 
       // Idempotency Key generada por el cliente para evitar dobles cobros de red
       const idempotencyKey = 'IDEM-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9);
+      const otpInput = document.getElementById('otp_' + approvalToken);
+      const otpCode = otpInput ? otpInput.value.trim() : null;
 
       try {
         const response = await fetch('/api/confirm-transfer', {
@@ -615,7 +741,8 @@
             approvalToken: approvalToken,
             recipientTag: recipientTag,
             senderTag: '@joseramirez2861',
-            idempotencyKey: idempotencyKey
+            idempotencyKey: idempotencyKey,
+            otpCode: otpCode
           })
         });
 

@@ -1,10 +1,16 @@
 import html
 import json
 import time
+import sys
 import threading
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import Dict, Any, Optional, List
+
+# Garantizar que el directorio backend siempre esté en sys.path (independientemente de cómo se invoque uvicorn)
+_backend_dir = Path(__file__).resolve().parent
+if str(_backend_dir) not in sys.path:
+    sys.path.insert(0, str(_backend_dir))
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -69,16 +75,39 @@ class TransferConfirmRequest(BaseModel):
     recipientTag: Optional[str] = None
     senderTag: Optional[str] = "@joseramirez2861"
     idempotencyKey: Optional[str] = Field(default=None, max_length=64)
+    otpCode: Optional[str] = Field(default=None, max_length=16)
 
 @app.get("/api/health")
 def health():
     return {
         "status": "ok",
         "service": "BeloBridge Agent",
-        "version": "2.1.0",
-        "architecture": "Human-in-the-Loop + Decimal Precision + Single-Use Token Defense + MCP Native JSON-RPC 2.0",
+        "version": "3.0.0",
+        "architecture": "Hybrid MCP Core (Belo B2B + Bifrost OAuth + Digital Twin Resilience)",
         "sponsor": "Belo (Retos: Plata sin Fronteras & Banca Agéntica)",
-        "team": "PasoCero"
+        "team": "PasoCero",
+        "mcp": BeloService.get_mcp_health()
+    }
+
+@app.get("/api/mcp-status")
+def mcp_status():
+    mcp_info = BeloService.get_mcp_health()
+    live_data = BeloService.get_live_balances_or_wallet()
+    return {
+        "status": "ok",
+        "server": mcp_info.get("server", "belo-mcp (https://b2b.belo.app/mcp)"),
+        "connected": mcp_info.get("connected", False),
+        "mode": mcp_info.get("mode", "DIGITAL_TWIN"),
+        "tools": [
+            "belo_get_balances",
+            "belo_list_contacts",
+            "belo_preview_transfer",
+            "belo_confirm_transfer",
+            "belo_preview_pix_payout"
+        ],
+        "live_yields": live_data.get("yields", {}),
+        "mcp": mcp_info,
+        "liveData": live_data
     }
 
 @app.get("/api/rates")
@@ -87,7 +116,7 @@ def get_rates():
 
 @app.get("/api/wallet")
 def get_wallet():
-    return {"wallet": BeloService.get_wallet()}
+    return {"wallet": BeloService.get_live_balances_or_wallet()}
 
 @app.get("/api/rules")
 def get_rules():
@@ -106,10 +135,11 @@ def confirm_transfer(req: TransferConfirmRequest, request: Request):
         recipient_tag=req.recipientTag,
         sender_tag=req.senderTag or "@joseramirez2861",
         idempotency_key=req.idempotencyKey or request.headers.get("X-Idempotency-Key"),
+        otp_code=req.otpCode,
     )
     if not result.get("success"):
         status_code = result.get("statusCode", 400)
-        raise HTTPException(status_code=status_code, detail=result.get("error"))
+        raise HTTPException(status_code=status_code, detail=result.get("error", result.get("message")))
     return result
 
 # ============================================================================
@@ -133,7 +163,7 @@ MCP_TOOLS_SPEC = [
     },
     {
         "name": "belo_calculate_crossborder_quote",
-        "description": "Calcula cotización transfronteriza y genera token Human-in-the-Loop con TTL de 120s.",
+        "description": "Calcula cotización transfronteriza y genera token Human-in-the-Loop con TTL de 60s (0% comisión en @belotag).",
         "inputSchema": {
             "type": "object",
             "properties": {

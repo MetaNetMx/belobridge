@@ -180,8 +180,8 @@ class BeloAgent:
                     "📋 **Políticas de Gobernanza BeloBridge:**\n\n"
                     f"1. **Tope por Operación:** `${rules['maxTransactionUsd']:,.2f} USD`\n"
                     f"2. **Tope Diario:** `${rules['dailyLimitUsd']:,.2f} USD` (Gastado hoy: `${rules['dailySpentUsd']:,.2f} USD`)\n"
-                    f"3. **Human-in-the-Loop:** Token único con expiración de {rules['quoteTtlSeconds']}s.\n"
-                    f"4. **Comisión:** 0.8% fija vs ~7.5% tradicional."
+                    f"3. **Control Humano:** Confirmación requerida con precio garantizado por {rules['quoteTtlSeconds']}s.\n"
+                    f"4. **Comisión:** 0% en transferencias BeloTag ($0.00 costo) vs ~7.5% banca tradicional."
                 ),
                 "action": "rules_info",
                 "requiresApproval": False,
@@ -266,8 +266,8 @@ class BeloAgent:
             note_block = ("\n\n" + "\n".join(notes)) if notes else ""
             return {
                 "reply": (
-                    f"Cotización lista para **{recipient_tag}** con vigencia de **{quote['ttlSeconds']}s**. "
-                    f"Revisa el comparativo y confirma con Human-in-the-Loop.{note_block}"
+                    f"¡Listo! Aquí tienes el resumen para **{recipient_tag}**. "
+                    f"La transferencia por BeloTag es **100% gratuita ($0 comisión)** y el precio está garantizado por **{quote['ttlSeconds']}s**.{note_block}"
                 ),
                 "action": "require_human_confirmation",
                 "requiresApproval": True,
