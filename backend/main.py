@@ -139,8 +139,10 @@ def mcp_status():
     return {
         "status": "ok",
         "server": mcp_info.get("server", "belo-mcp (https://b2b.belo.app/mcp)"),
-        "connected": mcp_info.get("connected", False),
-        "mode": mcp_info.get("mode", "DIGITAL_TWIN"),
+        "connected": bool(mcp_info.get("connected") or live_data.get("liveMcpConnected")),
+        "mode": live_data.get("mcpMode") or mcp_info.get("mode", "DIGITAL_TWIN"),
+        "reason": mcp_info.get("reason") or live_data.get("mcpReason"),
+        "balanceSource": (live_data.get("wallet") or {}).get("balanceSource"),
         "tools": [
             "belo_get_balances",
             "belo_list_contacts",
@@ -159,7 +161,8 @@ def get_rates():
 
 @app.get("/api/wallet")
 def get_wallet():
-    return {"wallet": BeloService.get_live_balances_or_wallet()}
+    """wallet + liveMcpConnected + yields (sin doble anidación)."""
+    return BeloService.get_live_balances_or_wallet()
 
 @app.get("/api/rules")
 def get_rules():

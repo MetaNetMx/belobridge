@@ -104,7 +104,34 @@ class BeloOAuthManager:
                 pass
 
     @classmethod
-    def get_valid_access_token(cls) -> Optional[str]:
+    def _refresh_access_token(cls, data: Dict[str, Any]) -> Optional[str]:
+        refresh_token = data.get("refresh_token")
+        if not refresh_token:
+            return data.get("access_token")
+        now_ts = int(time.time())
+        try:
+            r = requests.post(
+                cls.TOKEN_ENDPOINT,
+                json={
+                    "grant_type": "refresh_token",
+                    "client_id": cls.CLIENT_ID,
+                    "refresh_token": refresh_token,
+                },
+                timeout=8,
+            )
+            if r.ok:
+                new_data = r.json()
+                new_data["expires_at"] = now_ts + int(new_data.get("expires_in", 3600))
+                if "refresh_token" not in new_data:
+                    new_data["refresh_token"] = refresh_token
+                cls.save_token_data(new_data)
+                return new_data.get("access_token")
+        except Exception:
+            pass
+        return None
+
+    @classmethod
+    def get_valid_access_token(cls, force_refresh: bool = False) -> Optional[str]:
         with cls._TOKEN_LOCK:
             data = cls.load_token_data()
             if not data:
@@ -118,31 +145,16 @@ class BeloOAuthManager:
             now_ts = int(time.time())
             expires_at = data.get("expires_at", 0)
 
+            if force_refresh or not expires_at or (expires_at - now_ts) <= 120:
+                refreshed = cls._refresh_access_token(data)
+                if refreshed:
+                    return refreshed
+
             if expires_at and (expires_at - now_ts) > 120:
                 return access_token
 
-            # Intentar refresco proactivo
-            try:
-                r = requests.post(
-                    cls.TOKEN_ENDPOINT,
-                    json={
-                        "grant_type": "refresh_token",
-                        "client_id": cls.CLIENT_ID,
-                        "refresh_token": refresh_token,
-                    },
-                    timeout=8
-                )
-                if r.ok:
-                    new_data = r.json()
-                    new_data["expires_at"] = now_ts + int(new_data.get("expires_in", 3600))
-                    if "refresh_token" not in new_data:
-                        new_data["refresh_token"] = refresh_token
-                    cls.save_token_data(new_data)
-                    return new_data.get("access_token")
-            except Exception:
-                pass
-
-            return access_token
+            refreshed = cls._refresh_access_token(data)
+            return refreshed or access_token
 
 
 class BeloMCPConnector:
@@ -151,7 +163,7 @@ class BeloMCPConnector:
     TIMEOUT = 10
 
     @classmethod
-    def call_tool(cls, name: str, arguments: Dict[str, Any] = {}) -> Dict[str, Any]:
+    def call_tool(cls, name: str, arguments: Dict[str, Any] = {}, _retried_auth: bool = False) -> Dict[str, Any]:
         token = BeloOAuthManager.get_valid_access_token()
         if not token:
             return {"ok": False, "error": "No hay token de Belo configurado", "code": "NO_TOKEN"}
@@ -175,6 +187,9 @@ class BeloMCPConnector:
 
         try:
             r = requests.post(cls.MCP_URL, json=payload, headers=headers, timeout=cls.TIMEOUT)
+            if r.status_code == 401 and not _retried_auth:
+                BeloOAuthManager.get_valid_access_token(force_refresh=True)
+                return cls.call_tool(name, arguments, _retried_auth=True)
             if r.status_code == 401:
                 return {"ok": False, "error": "Token de Belo expirado o no autorizado", "code": "UNAUTHENTICATED"}
             if not r.ok:
@@ -355,31 +370,90 @@ class BeloService:
             "reason": scrub_secrets(bal_res.get("error", "Desconectado"))
         }
 
+    # Códigos Belo MCP → etiquetas de UI (MXN, COP, …)
+    _MCP_CURRENCY_DISPLAY: Dict[str, str] = {
+        "MEXt": "MXN",
+        "COLt": "COP",
+        "ARGt": "ARS",
+        "BRAt": "BRL",
+        "USDT": "USDT",
+        "USDC": "USDC",
+        "BTC": "BTC",
+        "ETH": "ETH",
+        "USD": "USD",
+        "MXN": "MXN",
+        "COP": "COP",
+        "ARS": "ARS",
+        "BRL": "BRL",
+    }
+
+    @classmethod
+    def _wallet_from_mcp_items(cls, raw_data: List[Dict[str, Any]]) -> Dict[str, float]:
+        """Parsea `available` de belo_get_balances (decimal strings, sin float)."""
+        balances: Dict[str, float] = {}
+        for item in raw_data:
+            code = item.get("currencyCode")
+            if not code:
+                continue
+            display = cls._MCP_CURRENCY_DISPLAY.get(code, code)
+            try:
+                amt = float(_q2(_d(item.get("available", "0"))))
+            except (InvalidOperation, TypeError, ValueError):
+                continue
+            if display in balances:
+                balances[display] = float(_q2(_d(balances[display]) + _d(amt)))
+            else:
+                balances[display] = amt
+        return balances
+
     @classmethod
     def get_live_balances_or_wallet(cls) -> Dict[str, Any]:
         """Obtiene saldos en vivo del MCP de Belo con rendimientos (yields), o de la billetera local."""
+        base_wallet = cls.get_wallet()
         bal_res = BeloMCPConnector.get_balances()
         if bal_res.get("ok"):
             raw_data = bal_res.get("result", {}).get("structuredContent", {}).get("data", [])
+            if not raw_data:
+                # Fallback: contenido JSON en texto (variantes MCP)
+                for block in bal_res.get("result", {}).get("content", []) or []:
+                    if block.get("type") == "text":
+                        try:
+                            parsed = json.loads(block.get("text", ""))
+                            raw_data = parsed.get("data", raw_data)
+                        except Exception:
+                            pass
+
             yields_info = {}
             for item in raw_data:
                 cc = item.get("currencyCode")
-                y_rate = item.get("yield", {}).get("rate")
+                y_rate = (item.get("yield") or {}).get("rate")
                 if cc and y_rate:
                     yields_info[cc] = y_rate
 
+            mcp_balances = cls._wallet_from_mcp_items(raw_data)
+            live_wallet = copy.deepcopy(base_wallet)
+            if mcp_balances:
+                live_wallet["balances"] = {**live_wallet.get("balances", {}), **mcp_balances}
+                live_wallet["balanceSource"] = "BELO_MCP_LIVE"
+            else:
+                live_wallet["balanceSource"] = "BELO_MCP_PARTIAL"
+
             return {
-                "wallet": cls.get_wallet(),
+                "wallet": live_wallet,
                 "liveMcpConnected": True,
                 "yields": yields_info,
-                "supportedTokens": [i.get("currencyCode") for i in raw_data]
+                "supportedTokens": [i.get("currencyCode") for i in raw_data],
+                "mcpMode": "LIVE_BELO_MCP",
             }
 
+        mcp_health = cls.get_mcp_health()
         return {
-            "wallet": cls.get_wallet(),
+            "wallet": base_wallet,
             "liveMcpConnected": False,
             "yields": {"USDT": "3.32%", "ARGt": "19.00%", "BRAt": "17.30%", "COLt": "14.23%", "MEXt": "4.50%"},
-            "supportedTokens": ["USDT", "USDC", "MEXt", "COLt", "ARGt", "BRAt", "BTC", "ETH"]
+            "supportedTokens": ["USDT", "USDC", "MEXt", "COLt", "ARGt", "BRAt", "BTC", "ETH"],
+            "mcpMode": mcp_health.get("mode", "DIGITAL_TWIN"),
+            "mcpReason": mcp_health.get("reason"),
         }
 
     @classmethod

@@ -96,6 +96,21 @@
     </div>
   </div>
 
+  <!-- Saldo del cliente (siempre visible, también en móvil) -->
+  <div id="walletStrip" class="shrink-0 px-4 sm:px-6 py-3 border-b border-white/10 bg-belo-surface/80">
+    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="tabular-nums">
+        <p class="text-belo-caption text-slate-400">Tu saldo para mandar remesas</p>
+        <p class="font-bold text-white text-belo-xl sm:text-belo-2xl" id="walletUsdtText">Cargando…</p>
+        <p class="text-belo-sm text-slate-400 mt-1">
+          <span id="walletLocalLabel">Equivalente en México</span>:
+          <span class="text-belo-green-dim font-semibold" id="walletMxnText">—</span>
+        </p>
+      </div>
+      <p class="text-belo-caption text-slate-500 max-w-md" id="walletModeHint">Consultando conexión con Belo…</p>
+    </div>
+  </div>
+
   <!-- Header -->
   <header class="glass px-4 sm:px-6 py-4 flex items-center justify-between border-b border-white/10 shrink-0">
     <div class="flex items-center gap-2.5 sm:gap-3">
@@ -126,15 +141,7 @@
         </select>
       </div>
 
-      <div class="flex items-center gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-white/5 border border-white/10 min-w-[10rem]">
-        <div class="w-2 h-2 rounded-full bg-belo-green-dim animate-ping shrink-0"></div>
-        <div class="text-left tabular-nums">
-          <p class="text-belo-caption text-slate-400">Tu saldo (dólares digitales)</p>
-          <p class="font-bold text-white text-belo-base" id="walletUsdtText">—</p>
-          <p class="text-belo-caption text-slate-500 mt-0.5">Aproximado en México</p>
-          <p class="font-semibold text-belo-green-dim text-belo-sm" id="walletMxnText">—</p>
-        </div>
-      </div>
+      <button type="button" onclick="document.getElementById('walletStrip')?.scrollIntoView({behavior:'smooth'})" class="sm:hidden belo-btn-secondary px-3 py-2 text-belo-sm">Ver mi saldo</button>
       <button onclick="toggleModal('mcpModal')" class="advanced-only hidden belo-btn-secondary px-2.5 py-1.5 text-belo-sm flex items-center gap-1.5 cursor-pointer">
         <i class="fa-solid fa-microchip"></i>
         <span class="hidden sm:inline">Técnico</span>
@@ -241,7 +248,7 @@
         <input 
           type="text" 
           id="userInput" 
-          placeholder="Escribe o habla: 'Quiero mandar 500 pesos a Colombia a @odramathison'..." 
+          placeholder="Ejemplo: Quiero mandar 100 dólares a mi familia en México…" 
           class="w-full bg-belo-surface border border-white/10 rounded-xl px-4 py-3.5 text-belo-base sm:text-belo-lg text-slate-100 placeholder-slate-400 focus:outline-none focus:border-belo-purple-soft transition pr-12"
           autocomplete="off"
         >
@@ -260,7 +267,7 @@
         type="submit" 
         id="sendBtn"
         class="belo-btn-primary px-5 sm:px-7 text-belo-sm sm:text-belo-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-        <span class="hidden xs:inline">Enviar</span>
+        <span class="hidden xs:inline">Mandar</span>
         <i class="fa-solid fa-paper-plane text-belo-sm"></i>
       </button>
     </form>
@@ -504,9 +511,100 @@
       `).join('');
     }
 
-    async function updateRatesLiveBadge() {
+    const REGION_LOCAL = {
+      MX: { ccy: 'MXN', label: 'México', rate: 20.45 },
+      CO: { ccy: 'COP', label: 'Colombia', rate: 4380 },
+      AR: { ccy: 'ARS', label: 'Argentina', rate: 1180 },
+      VE: { ccy: 'USDT', label: 'Venezuela', rate: 1 },
+      PE: { ccy: 'PEN', label: 'Perú', rate: 3.75 },
+      US: { ccy: 'USD', label: 'Estados Unidos', rate: 1 }
+    };
+
+    let lastWalletData = null;
+
+    /** Compat: prod antigua devolvía `{ wallet: { wallet: { balances }}}`. */
+    function normalizeWalletApiPayload(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      let wallet = raw.wallet;
+      let liveMcpConnected = !!raw.liveMcpConnected;
+      if (wallet?.wallet?.balances) {
+        liveMcpConnected = liveMcpConnected || !!wallet.liveMcpConnected;
+        wallet = wallet.wallet;
+      }
+      if (!wallet?.balances && raw.liveData?.wallet?.balances) {
+        wallet = raw.liveData.wallet;
+        liveMcpConnected = liveMcpConnected || !!raw.liveData.liveMcpConnected;
+      }
+      if (!wallet?.balances) return null;
+      return { ...raw, wallet, liveMcpConnected };
+    }
+
+    function updateWalletLocalLabel(region) {
+      const info = REGION_LOCAL[region] || REGION_LOCAL.MX;
+      const labelEl = document.getElementById('walletLocalLabel');
+      if (labelEl) labelEl.textContent = `Equivalente en ${info.label}`;
+      if (lastWalletData?.wallet) {
+        renderWalletAmounts(lastWalletData, region);
+      }
+    }
+
+    function renderWalletAmounts(payload, region) {
+      const w = payload.wallet;
+      const fmt = window.BeloFormat || {};
+      const usdtVal = Number(w.balances?.USDT ?? 0);
+      const local = REGION_LOCAL[region] || REGION_LOCAL.MX;
+      let localVal = Number(w.balances?.[local.ccy] ?? 0);
+      if (localVal === 0 && local.ccy !== 'USDT' && usdtVal > 0 && local.rate) {
+        localVal = usdtVal * local.rate;
+      }
+
+      if (walletUsdtText) {
+        walletUsdtText.innerText = fmt.formatMoney
+          ? fmt.formatMoney(usdtVal, 'USDT')
+          : `$${usdtVal.toLocaleString('en-US', { minimumFractionDigits: 2 })} USDT`;
+      }
+      if (walletMxnText) {
+        if (local.ccy === 'USDT' || local.ccy === 'USD') {
+          walletMxnText.innerText = fmt.formatMoney
+            ? fmt.formatMoney(usdtVal, 'USD')
+            : `$${usdtVal.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+        } else {
+          walletMxnText.innerText = fmt.formatMoney
+            ? fmt.formatMoney(localVal, local.ccy)
+            : `${localVal.toLocaleString('es-LA')} ${local.ccy}`;
+        }
+      }
+    }
+
+    function setBeloConnectionUI(live, mode) {
       const badge = document.getElementById('ratesLiveBadge');
       const note = document.getElementById('paridadesModeNote');
+      const hint = document.getElementById('walletModeHint');
+
+      const label = live ? 'Belo conectado · en vivo' : 'Belo: sin conexión MCP';
+      const cls = live
+        ? 'text-belo-green-dim border-belo-green/40 bg-belo-green/10'
+        : 'text-slate-300 border-white/15 bg-white/5';
+      if (badge) {
+        badge.textContent = label;
+        badge.className = `text-belo-caption sm:text-belo-sm px-2 py-0.5 rounded-full border font-semibold ${cls}`;
+      }
+      if (note) {
+        note.textContent = live
+          ? 'Paridades y saldos desde Belo MCP. Cada remesa la confirmas tú antes de enviar.'
+          : 'El saldo en pantalla es el de la cuenta de práctica del proyecto. Sin conexión OAuth a Belo, no se mueven fondos reales hasta que confirmes en un entorno conectado.';
+      }
+      if (hint) {
+        const src = lastWalletData?.wallet?.balanceSource;
+        hint.textContent = live
+          ? (src === 'BELO_MCP_LIVE'
+              ? 'Conectado a Belo: saldo leído de tu cuenta con belo_get_balances. Cada remesa la confirmas tú.'
+              : 'Conectado a Belo (MCP). Cotizaciones en vivo con tu autorización.')
+          : 'Sin conexión MCP ahora (token o red). Si ya configuraste Railway, revisa BELO_ACCESS_TOKEN y BELO_REFRESH_TOKEN.';
+      }
+    }
+
+    async function updateRatesLiveBadge() {
       let live = false;
       try {
         const res = await fetch('/api/mcp-status');
@@ -515,20 +613,7 @@
           live = !!data.connected;
         }
       } catch (_) {}
-
-      const label = live ? 'Tipos de cambio en vivo' : 'Modo demostración';
-      const cls = live
-        ? 'text-belo-green-dim border-belo-green/40 bg-belo-green/10'
-        : 'text-amber-200/90 border-amber-500/30 bg-amber-500/10';
-      if (badge) {
-        badge.textContent = label;
-        badge.className = `text-belo-caption sm:text-belo-sm px-2 py-0.5 rounded-full border ${cls}`;
-      }
-      if (note) {
-        note.textContent = live
-          ? 'Conectados a Belo en tiempo real. La cotización final puede variar segundos.'
-          : 'Demostración: los números son de ejemplo hasta que la conexión en vivo esté activa.';
-      }
+      setBeloConnectionUI(live);
     }
 
     function sendRemesaCorridor(code) {
@@ -601,6 +686,7 @@
       if (activeLabel) {
         activeLabel.innerText = voiceLabelForRegion(region);
       }
+      updateWalletLocalLabel(region);
 
       if (!silent) {
         showToast(`🎙️ Región y acento de voz configurados: ${info.name} ${info.flag} (${info.demonym})`, 'success');
@@ -657,36 +743,46 @@
     }
 
     async function loadWalletBalance() {
+      let live = false;
       try {
-        const res = await fetch('/api/wallet');
-        if (res.ok) {
-          const data = await res.json();
-          const w = data.wallet;
-          const usdtVal = w.balances.USDT ?? 0;
-          const mxnVal = w.balances.MXN ?? 0;
-          const fmt = window.BeloFormat || {};
-          if (walletUsdtText) {
-            walletUsdtText.innerText = fmt.formatMoney
-              ? fmt.formatMoney(usdtVal, 'USDT')
-              : `$${usdtVal.toLocaleString('en-US', { minimumFractionDigits: 2 })} USDT`;
+        const [wRes, mRes] = await Promise.all([
+          fetch('/api/wallet'),
+          fetch('/api/mcp-status')
+        ]);
+
+        if (wRes.ok) {
+          const raw = await wRes.json();
+          const data = normalizeWalletApiPayload(raw);
+          if (data) {
+            lastWalletData = data;
+            live = !!data.liveMcpConnected;
+            renderWalletAmounts(data, currentUserRegion);
+          } else {
+            console.warn('Wallet payload inesperado', raw);
+            if (walletUsdtText) walletUsdtText.innerText = 'No disponible';
           }
-          if (walletMxnText) {
-            walletMxnText.innerText = fmt.formatMoney
-              ? fmt.formatMoney(mxnVal, 'MXN')
-              : `${mxnVal.toLocaleString('es-MX')} MXN`;
+        } else if (walletUsdtText) {
+          walletUsdtText.innerText = 'No disponible';
+        }
+
+        if (mRes.ok) {
+          const mcp = await mRes.json();
+          live = live || !!mcp.connected;
+          if (!lastWalletData?.wallet?.balances) {
+            const fromMcp = normalizeWalletApiPayload(mcp.liveData || mcp);
+            if (fromMcp) {
+              lastWalletData = fromMcp;
+              live = live || !!fromMcp.liveMcpConnected;
+              renderWalletAmounts(fromMcp, currentUserRegion);
+            }
           }
         }
 
-        // Consultar estado de conexión del MCP oficial
-        const mcpRes = await fetch('/api/mcp-status');
-        if (mcpRes.ok) {
-          const mcpData = await mcpRes.json();
-          if (mcpData.connected) {
-            console.log('✅ Belo B2B MCP Live Conectado:', mcpData);
-          }
-        }
+        setBeloConnectionUI(live);
       } catch (e) {
         console.warn('Error loading wallet balance', e);
+        if (walletUsdtText) walletUsdtText.innerText = 'No disponible';
+        setBeloConnectionUI(false);
       }
     }
 

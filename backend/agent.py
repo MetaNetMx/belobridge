@@ -170,7 +170,8 @@ class BeloAgent:
 
         # 3. Consulta de Saldo / Billetera
         if re.search(r"\b(saldo|balance|cu[aá]nto\s+dinero|mis\s+fondos|mi\s+billetera)\b", text):
-            wallet = BeloService.get_wallet()
+            live_payload = BeloService.get_live_balances_or_wallet()
+            wallet = live_payload.get("wallet") or BeloService.get_wallet()
             balances_text = "\n".join([f"• **{curr}:** `{amt:,.2f}`" for curr, amt in wallet["balances"].items() if amt > 0 or curr in ("USDT", "MXN", "COP")])
             return {
                 "reply": (

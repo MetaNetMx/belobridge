@@ -1,5 +1,16 @@
 # Modos de interfaz BeloBridge
 
+## Belo en vivo vs cuenta de práctica (no es “demo rota”)
+
+| Estado en UI | Significado |
+|--------------|-------------|
+| **Belo conectado · en vivo** | OAuth + MCP respondiendo: saldos/paridades desde Belo B2B. Las remesas siguen requiriendo **tu autorización** (HITL). |
+| **Cuenta de práctica** | *Digital Twin*: la app muestra saldos y cotizaciones del motor local cuando no hay token MCP en el servidor (p. ej. Railway sin `BELO_ACCESS_TOKEN`). **No mueve dinero real** hasta conectar credenciales del reto. |
+
+El reto Belo / hackathon espera integración **MCP real** en el entorno del equipo; en producción pública suele usarse práctica hasta configurar variables en Railway.
+
+---
+
 ## Modo normal (sin parámetros en la URL)
 
 Pensado para familias y usuarios como “la abuelita”:
