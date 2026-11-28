@@ -518,8 +518,11 @@
         const banner = document.getElementById('listeningBanner');
         const bannerText = document.getElementById('listeningBannerText');
 
+        let hasSubmitted = false;
+
         recognition.onstart = () => {
           isListening = true;
+          hasSubmitted = false;
           micIcon.className = 'fa-solid fa-microphone-lines text-emerald-400 animate-pulse text-base';
           micBtn.classList.add('bg-emerald-500/10', 'pulse-ring');
           userInput.placeholder = '🎙️ Escuchando tu orden de remesa... (habla ahora)';
@@ -537,7 +540,8 @@
           const transcript = event.results[0][0].transcript;
           userInput.value = transcript;
           if (bannerText) bannerText.innerText = `🎙️ "${transcript}"`;
-          if (event.results[0].isFinal) {
+          if (event.results[0].isFinal && !hasSubmitted) {
+            hasSubmitted = true;
             wasLastTurnVoice = true;
             stopVoiceRecognition();
             showToast(`🎙️ Dictado: "${transcript}"`, 'success');
@@ -561,7 +565,14 @@
         };
 
         recognition.onend = () => {
+          const val = userInput.value.trim();
           stopVoiceRecognition();
+          if (val && !hasSubmitted) {
+            hasSubmitted = true;
+            wasLastTurnVoice = true;
+            showToast(`🎙️ Enviando orden dictada: "${val}"`, 'success');
+            handleSend(new Event('submit'));
+          }
         };
 
         recognition.start();
@@ -605,9 +616,6 @@
       wasLastTurnVoice = true;
       showToast(`🎙️ Voz simulada con éxito: "${promptText}"`, 'success');
       handleSend(new Event('submit'));
-    }
-        showToast('Error al iniciar el micrófono: ' + err.message, 'error');
-      }
     }
 
     async function handleSend(e) {
@@ -865,7 +873,6 @@
             }
           }, 1000);
         }, 50);
-        `;
       }
 
       div.innerHTML = `
@@ -970,8 +977,17 @@
       }
     }
 
-    async function playVoiceSpeech(btnId, rawText, countryOrCurrency = 'MX') {
-      const btn = document.getElementById(btnId);
+    function getOrCreateSharedAudio() {
+      let audio = document.getElementById('sharedHtml5Audio');
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.id = 'sharedHtml5Audio';
+        audio.preload = 'auto';
+        document.body.appendChild(audio);
+      }
+      return audio;
+    }
+
     function speakWithBrowserFallback(text, countryOrCurrency = 'MX') {
       if (!('speechSynthesis' in window)) return false;
       try {
@@ -981,6 +997,15 @@
         const map = { 'MX': 'es-MX', 'CO': 'es-CO', 'AR': 'es-AR', 'VE': 'es-VE', 'PE': 'es-PE', 'BRL': 'pt-BR' };
         utter.lang = map[countryOrCurrency] || 'es-MX';
         utter.rate = 1.0;
+        utter.volume = 1.0;
+
+        try {
+          const voices = window.speechSynthesis.getVoices();
+          const targetLang = utter.lang.toLowerCase();
+          const preferredVoice = voices.find(v => v.lang.toLowerCase().startsWith(targetLang) || v.lang.toLowerCase().startsWith('es'));
+          if (preferredVoice) utter.voice = preferredVoice;
+        } catch(ve) {}
+
         utter.onend = () => {
           stopAudioPlayback();
         };
@@ -1036,8 +1061,10 @@
       if (audioBanner) audioBanner.classList.remove('hidden');
       if (audioBannerText) audioBannerText.innerText = '🔊 Reproduciendo Bienvenida con Voz Soberana Sol AI (México)...';
 
-      const audio = new Audio('/api/voice/welcome?country=' + encodeURIComponent(country));
+      const audio = getOrCreateSharedAudio();
       currentAudio = audio;
+
+      const welcomeText = "Hola, soy BeloBridge, tu agente de remesas transfronterizas con tecnología de Belo y la voz soberana de Sol AI. Transfiero al instante entre México, Colombia, Argentina y Brasil con cero por ciento de comisión. ¿A quién deseas enviar hoy?";
 
       audio.onplay = () => {
         if (btn) {
@@ -1050,19 +1077,18 @@
         stopAudioPlayback();
       };
 
-      audio.onerror = () => {
-        console.warn('Audio stream error, usando fallback');
+      audio.onerror = (e) => {
+        console.warn('Audio stream error, usando fallback SpeechSynthesis:', e);
         stopAudioPlayback();
-        const welcomeText = "Hola, soy BeloBridge, tu agente de remesas transfronterizas con tecnología de Belo y la voz soberana de Sol AI. Transfiero al instante entre México, Colombia, Argentina y Brasil con cero por ciento de comisión. ¿A quién deseas enviar hoy?";
-        speakWithBrowserFallback(welcomeText, 'MX');
+        speakWithBrowserFallback(welcomeText, country);
       };
 
       try {
+        audio.src = '/api/voice/welcome?country=' + encodeURIComponent(country);
         await audio.play();
       } catch (playErr) {
-        console.warn('Autoplay bloqueado o error:', playErr);
-        const welcomeText = "Hola, soy BeloBridge, tu agente de remesas transfronterizas con tecnología de Belo y la voz soberana de Sol AI. Transfiero al instante entre México, Colombia, Argentina y Brasil con cero por ciento de comisión. ¿A quién deseas enviar hoy?";
-        const spoken = speakWithBrowserFallback(welcomeText, 'MX');
+        console.warn('Audio play error / Autoplay, activando fallback:', playErr);
+        const spoken = speakWithBrowserFallback(welcomeText, country);
         if (!spoken) {
           showToast('Haz clic de nuevo para autorizar el audio en tu navegador.', 'info');
         }
@@ -1091,8 +1117,7 @@
       if (audioBanner) audioBanner.classList.remove('hidden');
       if (audioBannerText) audioBannerText.innerText = `🔊 Reproduciendo Voz Sol AI (${countryOrCurrency})...`;
 
-      const streamUrl = '/api/voice/stream?text=' + encodeURIComponent(rawText) + '&country=' + encodeURIComponent(countryOrCurrency);
-      const audio = new Audio(streamUrl);
+      const audio = getOrCreateSharedAudio();
       currentAudio = audio;
 
       audio.onplay = () => {
@@ -1106,13 +1131,15 @@
         stopAudioPlayback();
       };
 
-      audio.onerror = () => {
-        console.warn('Error en stream Sol AI, activando fallback local...');
+      audio.onerror = (e) => {
+        console.warn('Error en stream Sol AI, activando fallback local:', e);
         stopAudioPlayback();
         speakWithBrowserFallback(rawText, countryOrCurrency);
       };
 
       try {
+        const streamUrl = '/api/voice/stream?text=' + encodeURIComponent(rawText) + '&country=' + encodeURIComponent(countryOrCurrency);
+        audio.src = streamUrl;
         await audio.play();
       } catch (err) {
         console.warn('Autoplay bloqueado o latencia, activando fallback de voz:', err);
@@ -1125,7 +1152,6 @@
           btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i> <span>Escuchar con Voz Sol AI</span>';
         }
       }
-    }
     }
 
     function formatMarkdown(text) {
