@@ -1,0 +1,98 @@
+/**
+ * Belo Design System — Tipografía (referencia belo.app/mx)
+ * Cuerpo generoso, títulos bold, acentos en lavanda legible sobre fondo oscuro.
+ */
+@import url("./tokens.css");
+
+.belo-app {
+  font-size: var(--belo-text-base-size);
+  line-height: var(--belo-leading-body);
+  letter-spacing: var(--belo-tracking-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.belo-text-primary {
+  color: var(--belo-text-primary);
+}
+
+.belo-text-secondary {
+  color: var(--belo-text-secondary);
+}
+
+.belo-text-muted {
+  color: var(--belo-text-muted);
+}
+
+/* Morado legible en dark (evita #6B00F9 al 80% sobre navy) */
+.belo-text-purple {
+  color: var(--belo-purple-text);
+}
+
+.belo-text-purple-soft {
+  color: var(--belo-purple-soft);
+}
+
+.belo-text-green {
+  color: var(--belo-green);
+}
+
+.belo-text-green-dim {
+  color: var(--belo-green-dim);
+}
+
+.belo-heading-xl {
+  font-size: var(--belo-text-2xl);
+  line-height: var(--belo-leading-tight);
+  font-weight: 700;
+  letter-spacing: var(--belo-tracking-tight);
+}
+
+.belo-heading-lg {
+  font-size: var(--belo-text-xl);
+  line-height: var(--belo-leading-tight);
+  font-weight: 700;
+  letter-spacing: var(--belo-tracking-tight);
+}
+
+.belo-lead {
+  font-size: var(--belo-text-lg);
+  line-height: var(--belo-leading-body);
+  font-weight: 500;
+}
+
+.belo-body {
+  font-size: var(--belo-text-base-size);
+  line-height: var(--belo-leading-body);
+}
+
+.belo-body-sm {
+  font-size: var(--belo-text-sm);
+  line-height: var(--belo-leading-body);
+}
+
+.belo-caption {
+  font-size: var(--belo-text-caption);
+  line-height: var(--belo-leading-caption);
+  font-weight: 500;
+}
+
+.belo-overline {
+  font-size: var(--belo-text-overline);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.belo-text-gradient {
+  background: linear-gradient(
+    100deg,
+    #ffffff 0%,
+    var(--belo-purple-soft) 45%,
+    var(--belo-green) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

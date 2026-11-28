@@ -7,6 +7,8 @@ body.belo-app {
   font-family: var(--belo-font-sans);
   background-color: var(--belo-ink);
   color: var(--belo-text-primary);
+  font-size: var(--belo-text-base-size);
+  line-height: var(--belo-leading-body);
 }
 
 .belo-glass {
@@ -54,7 +56,7 @@ body.belo-app {
 
 .belo-btn-secondary {
   background: var(--belo-purple-muted);
-  color: #e9d5ff;
+  color: var(--belo-purple-text);
   border: 1px solid var(--belo-purple-border);
   border-radius: var(--belo-radius-xl);
   font-weight: 600;
@@ -69,8 +71,9 @@ body.belo-app {
   border-radius: var(--belo-radius-pill);
   border: 1px solid var(--belo-border-default);
   background: rgba(255, 255, 255, 0.05);
-  padding: 0.375rem 0.75rem;
-  font-size: 0.75rem;
+  padding: 0.5rem 1rem;
+  font-size: var(--belo-text-sm);
+  line-height: 1.35;
   transition: background var(--belo-duration) var(--belo-ease);
 }
 
@@ -88,7 +91,7 @@ body.belo-app {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  font-size: 0.625rem;
+  font-size: var(--belo-text-overline);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-weight: 700;

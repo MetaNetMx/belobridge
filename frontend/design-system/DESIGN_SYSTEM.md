@@ -16,6 +16,9 @@ Sistema visual derivado de [belo.app/mx](https://www.belo.app/mx) y la guía de 
 
 - **Sans:** Inter (400, 500, 600, 700)
 - **Mono:** paridades, MCP, wallets
+- **Base app:** 17px (`--belo-text-base-size`), cuerpo amplio tipo landing belo
+- **Morado en dark:** usar `--belo-purple-text` (#E8D5FF) o `--belo-purple-soft` (#C4A8FF); evitar `#6B00F9` solo en texto pequeño
+- **Archivo:** `typography.css` — clases `belo-heading-lg`, `belo-body`, `belo-text-purple`, `belo-text-gradient`
 
 ## Componentes
 

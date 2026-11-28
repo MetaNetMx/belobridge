@@ -7,8 +7,10 @@
   /* —— Marca —— */
   --belo-purple: #6b00f9;
   --belo-purple-hover: #5a00d4;
-  --belo-purple-muted: rgba(107, 0, 249, 0.12);
-  --belo-purple-border: rgba(107, 0, 249, 0.35);
+  --belo-purple-soft: #c4a8ff;
+  --belo-purple-text: #e8d5ff;
+  --belo-purple-muted: rgba(107, 0, 249, 0.18);
+  --belo-purple-border: rgba(196, 168, 255, 0.45);
 
   --belo-navy: #0d1e44;
   --belo-navy-light: #152a5c;
@@ -48,9 +50,23 @@
   --belo-shadow-green: 0 0 25px -5px rgba(0, 255, 178, 0.35);
   --belo-shadow-card: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
 
-  /* —— Tipografía —— */
+  /* —— Tipografía (escala tipo landing belo.app) —— */
   --belo-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --belo-font-mono: ui-monospace, "Cascadia Code", "Segoe UI Mono", monospace;
+
+  --belo-text-overline: 0.75rem;
+  --belo-text-caption: 0.8125rem;
+  --belo-text-sm: 0.9375rem;
+  --belo-text-base-size: 1.0625rem;
+  --belo-text-lg: 1.1875rem;
+  --belo-text-xl: 1.375rem;
+  --belo-text-2xl: 1.625rem;
+
+  --belo-leading-body: 1.65;
+  --belo-leading-caption: 1.5;
+  --belo-leading-tight: 1.25;
+  --belo-tracking-body: -0.01em;
+  --belo-tracking-tight: -0.02em;
 
   /* —— Motion —— */
   --belo-ease: cubic-bezier(0.4, 0, 0.2, 1);
