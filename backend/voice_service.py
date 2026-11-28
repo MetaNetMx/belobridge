@@ -3,6 +3,7 @@ BuildSol (Sol AI) Voice Service for BeloBridge
 Latin American sovereign voice synthesis with localized regional accents.
 """
 import os
+import sys
 import re
 import base64
 import json
@@ -10,7 +11,14 @@ import logging
 from pathlib import Path
 from typing import Dict, Any, Optional
 
-from security_utils import scrub_secrets
+_backend_dir = Path(__file__).resolve().parent
+if str(_backend_dir) not in sys.path:
+    sys.path.insert(0, str(_backend_dir))
+
+try:
+    from security_utils import scrub_secrets
+except ImportError:
+    from backend.security_utils import scrub_secrets
 
 logger = logging.getLogger("buildsol_voice")
 

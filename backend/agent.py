@@ -6,10 +6,20 @@ Agente Conversacional Financiero de BeloBridge (v2.1)
 - Defensa Anti-Injection con normalización NFKC, stripping zero-width y detección de jailbreaks
 """
 
+import sys
+from pathlib import Path
 import re
 import unicodedata
 from typing import Dict, Any, Optional, List
-from belo_client import BeloService
+
+_backend_dir = Path(__file__).resolve().parent
+if str(_backend_dir) not in sys.path:
+    sys.path.insert(0, str(_backend_dir))
+
+try:
+    from belo_client import BeloService
+except ImportError:
+    from backend.belo_client import BeloService
 
 
 class BeloAgent:

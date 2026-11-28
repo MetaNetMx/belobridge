@@ -12,6 +12,7 @@ from typing import Dict, Any, Optional, Set, List
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+import sys
 import threading
 import hashlib
 import copy
@@ -22,7 +23,14 @@ import json
 import time
 import requests
 
-from security_utils import scrub_secrets
+_backend_dir = Path(__file__).resolve().parent
+if str(_backend_dir) not in sys.path:
+    sys.path.insert(0, str(_backend_dir))
+
+try:
+    from security_utils import scrub_secrets
+except ImportError:
+    from backend.security_utils import scrub_secrets
 
 
 def _d(val: Any) -> Decimal:
