@@ -11,6 +11,16 @@ El reto Belo / hackathon espera integración **MCP real** en el entorno del equi
 
 ---
 
+## Dispositivo (móvil vs computadora)
+
+Al cargar, `device-layout.js` marca `<html class="belo-device-mobile|desktop">` según ancho, touch y hover (teléfonos grandes incluidos).
+
+| | Móvil | Escritorio |
+|---|--------|------------|
+| Texto / botones | Más grande, mín. ~48px de alto en acciones | Escala estándar Belo |
+| Saldo | Franja colapsable (una línea + “Ver detalle”) | Saldo completo visible |
+| Chat | Scroll central + entrada fija abajo | Misma estructura, más aire horizontal |
+
 ## Modo normal (sin parámetros en la URL)
 
 Pensado para familias y usuarios como “la abuelita”:

@@ -1,0 +1,104 @@
+/**
+ * Layout por dispositivo: móvil (texto grande, dedos) vs escritorio (denso).
+ * Requiere clases en <html> desde device-layout.js
+ */
+@import url("./tokens.css");
+
+/* —— Móvil / táctil (abuelita, teléfonos grandes) —— */
+html.belo-device-mobile {
+  --belo-text-caption: 0.9375rem;
+  --belo-text-sm: 1.0625rem;
+  --belo-text-base-size: 1.1875rem;
+  --belo-text-lg: 1.3125rem;
+  --belo-text-xl: 1.5rem;
+  --belo-text-2xl: 1.75rem;
+  --belo-leading-body: 1.7;
+  --belo-touch-target: 3rem;
+}
+
+html.belo-device-mobile .belo-btn-primary,
+html.belo-device-mobile .belo-btn-secondary {
+  min-height: var(--belo-touch-target);
+  font-size: var(--belo-text-lg);
+  padding: 0.875rem 1.25rem;
+}
+
+html.belo-device-mobile .belo-chip {
+  min-height: 2.75rem;
+  font-size: var(--belo-text-base-size);
+  padding: 0.625rem 1.125rem;
+}
+
+html.belo-device-mobile #userInput {
+  font-size: 1.125rem !important;
+  min-height: 3.25rem;
+  line-height: 1.4;
+}
+
+html.belo-device-mobile #sendBtn {
+  min-width: 3.5rem;
+  min-height: var(--belo-touch-target);
+}
+
+html.belo-device-mobile #micBtn {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+html.belo-device-mobile #chatContainer {
+  font-size: var(--belo-text-lg);
+}
+
+html.belo-device-mobile #walletUsdtTextCompact {
+  font-size: var(--belo-text-xl);
+}
+
+html.belo-device-mobile #walletStripToggle {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
+
+html.belo-device-mobile #walletStrip.wallet-collapsed .wallet-strip-details,
+html.belo-device-mobile #walletStrip.wallet-collapsed .wallet-strip-hint {
+  display: none;
+}
+
+html.belo-device-mobile #walletStrip.wallet-collapsed {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+html.belo-device-mobile .belo-device-desktop-only {
+  display: none !important;
+}
+
+/* —— Escritorio —— */
+html.belo-device-desktop {
+  --belo-text-base-size: 1.0625rem;
+}
+
+html.belo-device-desktop #walletStripToggle {
+  display: none;
+}
+
+html.belo-device-desktop #walletStrip.wallet-collapsed .wallet-strip-details,
+html.belo-device-desktop #walletStrip.wallet-collapsed .wallet-strip-hint {
+  display: block;
+}
+
+html.belo-device-desktop #walletStrip {
+  padding-top: 0.875rem;
+  padding-bottom: 0.875rem;
+}
+
+html.belo-device-desktop .belo-device-mobile-only {
+  display: none !important;
+}
+
+html.belo-device-desktop #appFrame {
+  max-width: 96rem;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
