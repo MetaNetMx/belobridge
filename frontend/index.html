@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeloBridge · Agente Conversacional de Remesas y Pagos Transfronterizos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            belo: {
+              purple: '#7928CA',
+              dark: '#0B0B0E',
+              card: '#16161E',
+              accent: '#00DF8F',
+              cyan: '#0070F3'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .glass {
+      background: rgba(22, 22, 30, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-[#0B0B0E] text-slate-100 flex flex-col h-screen overflow-hidden font-sans">
+
+  <!-- Header -->
+  <header class="glass px-6 py-4 flex items-center justify-between border-b border-white/10 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-emerald-400 flex items-center justify-center font-bold text-white shadow-lg shadow-purple-500/20">
+        <i class="fa-solid fa-bolt text-lg"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-lg tracking-tight">BeloBridge</h1>
+          <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            Powered by Belo
+          </span>
+        </div>
+        <p class="text-xs text-slate-400">Agente Conversacional · Reto Plata sin Fronteras · Hackathon 30X</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-4 text-xs">
+      <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-slate-300">Equipo: <strong>PasoCero</strong> (@joseramirez2861)</span>
+      </div>
+      <a href="https://github.com/MetaNetMx/belobridge" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 transition border border-white/10 flex items-center gap-1.5 text-slate-300">
+        <i class="fa-brands fa-github"></i>
+        <span>GitHub</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Chat Area -->
+  <main class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 max-w-4xl w-full mx-auto" id="chatContainer">
+    
+    <!-- Welcome Message -->
+    <div class="flex gap-3 max-w-2xl">
+      <div class="w-8 h-8 rounded-full bg-purple-600/30 border border-purple-500/30 flex items-center justify-center shrink-0 text-purple-300 text-xs">
+        <i class="fa-solid fa-robot"></i>
+      </div>
+      <div class="space-y-2">
+        <div class="glass p-4 rounded-2xl rounded-tl-none text-sm space-y-2 text-slate-200">
+          <p class="font-semibold text-purple-300">👋 ¡Hola! Soy BeloBridge, tu asistente inteligente de remesas y pagos transfronterizos.</p>
+          <p>Te ayudo a enviar dinero entre países de Latinoamérica en segundos, en lenguaje natural y con el costo más bajo usando los <strong>dólares digitales de Belo (USDT)</strong>.</p>
+          <div class="p-3 bg-white/5 rounded-xl border border-white/5 text-xs text-slate-300 space-y-1">
+            <p class="font-semibold text-emerald-400"><i class="fa-solid fa-shield-halved mr-1"></i> Garantía Human-in-the-Loop:</p>
+            <p>Nunca moveré un solo centavo sin mostrarte el desglose de tasas y comisiones para que tú lo apruebes explícitamente.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Prompt Quick Chips -->
+  <div class="max-w-4xl w-full mx-auto px-4 pb-2 flex gap-2 overflow-x-auto no-scrollbar shrink-0 text-xs text-slate-300">
+    <button onclick="sendQuick('Quiero mandar 1000 pesos mexicanos a Colombia a @odramathison')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5">
+      <span>🇲🇽 1,000 MXN a 🇨🇴 @odramathison</span>
+    </button>
+    <button onclick="sendQuick('Envía 50 dólares a mi mamá en Argentina a @mama_colombia')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5">
+      <span>🇺🇸 50 USD a 🇦🇷 @mama_colombia</span>
+    </button>
+    <button onclick="sendQuick('Mandar 300 pesos a @ricardomatute')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5">
+      <span>💸 300 MXN a @ricardomatute</span>
+    </button>
+  </div>
+
+  <!-- Chat Input -->
+  <footer class="glass p-4 border-t border-white/10 shrink-0">
+    <form id="chatForm" onsubmit="handleSubmit(event)" class="max-w-4xl mx-auto flex items-center gap-2">
+      <input 
+        type="text" 
+        id="userInput"
+        placeholder="Escribe en lenguaje natural: ej. 'Manda 500 pesos a Colombia a @odramathison'..."
+        class="flex-1 bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500 transition text-slate-100 placeholder:text-slate-500"
+        autocomplete="off"
+      />
+      <button 
+        type="submit" 
+        class="bg-gradient-to-r from-purple-600 to-emerald-500 hover:from-purple-500 hover:to-emerald-400 px-5 py-3 rounded-xl font-medium text-sm text-white transition shadow-lg shadow-purple-500/20 flex items-center gap-2 shrink-0">
+        <span>Enviar</span>
+        <i class="fa-solid fa-paper-plane text-xs"></i>
+      </button>
+    </form>
+  </footer>
+
+  <script>
+    const chatContainer = document.getElementById('chatContainer');
+    const userInput = document.getElementById('userInput');
+
+    function sendQuick(text) {
+      userInput.value = text;
+      handleSubmit(new Event('submit'));
+    }
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+      const message = userInput.value.trim();
+      if (!message) return;
+
+      appendUserMessage(message);
+      userInput.value = '';
+
+      const typingId = appendTypingIndicator();
+
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message })
+        });
+        const data = await response.json();
+        removeElement(typingId);
+
+        appendAgentResponse(data);
+      } catch (err) {
+        removeElement(typingId);
+        appendErrorMessage('Error conectando con el agente. Asegúrate de que el backend esté corriendo en el puerto 8050.');
+      }
+    }
+
+    function appendUserMessage(msg) {
+      const div = document.createElement('div');
+      div.className = 'flex justify-end';
+      div.innerHTML = `
+        <div class="bg-gradient-to-r from-purple-600/80 to-purple-800/80 text-white p-3.5 rounded-2xl rounded-tr-none text-sm max-w-xl shadow-md border border-purple-500/20">
+          ${msg}
+        </div>
+      `;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+    }
+
+    function appendTypingIndicator() {
+      const id = 'typing-' + Date.now();
+      const div = document.createElement('div');
+      div.id = id;
+      div.className = 'flex gap-3 max-w-xl';
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-purple-600/30 border border-purple-500/30 flex items-center justify-center shrink-0 text-purple-300 text-xs">
+          <i class="fa-solid fa-robot"></i>
+        </div>
+        <div class="glass p-3 rounded-2xl rounded-tl-none flex items-center gap-1.5 text-slate-400 text-xs">
+          <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" style="animation-delay: 0.2s"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" style="animation-delay: 0.4s"></span>
+          <span class="ml-1 text-[11px]">BeloBridge calculando ruta...</span>
+        </div>
+      `;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+      return id;
+    }
+
+    function removeElement(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    function appendAgentResponse(data) {
+      const div = document.createElement('div');
+      div.className = 'flex gap-3 max-w-2xl';
+
+      let cardHtml = '';
+      if (data.requiresApproval && data.quote) {
+        const q = data.quote;
+        cardHtml = `
+          <div class="mt-3 p-4 rounded-xl bg-gradient-to-b from-white/10 to-white/5 border border-purple-500/30 space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-white/10">
+              <span class="text-xs uppercase font-bold tracking-wider text-purple-300">
+                <i class="fa-solid fa-receipt mr-1"></i> Resumen de Operación
+              </span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                Ahorras $${q.costs.savingsUsd} USD
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="p-2 rounded bg-black/30 border border-white/5">
+                <p class="text-slate-400">Tú envías:</p>
+                <p class="font-bold text-sm text-slate-100">${q.source.amount} ${q.source.currency}</p>
+                <p class="text-[10px] text-slate-400">~${q.source.amountUsd} USD</p>
+              </div>
+              <div class="p-2 rounded bg-black/30 border border-emerald-500/20">
+                <p class="text-slate-400">Destinatario recibe:</p>
+                <p class="font-bold text-sm text-emerald-400">${q.destination.amount.toLocaleString()} ${q.destination.currency}</p>
+                <p class="text-[10px] text-emerald-300/80">Abono instantáneo</p>
+              </div>
+            </div>
+
+            <div class="text-[11px] text-slate-300 space-y-1 bg-black/20 p-2.5 rounded-lg border border-white/5">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Destinatario:</span>
+                <span class="font-mono text-purple-300 font-semibold">${data.recipient}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Comisión Belo:</span>
+                <span class="text-emerald-400 font-medium">${q.costs.beloFeePercent} ($${q.costs.beloFeeUsd} USD)</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Remesadora tradicional:</span>
+                <span class="text-rose-400 line-through">$${q.costs.traditionalFeeUsd} USD (7.5%)</span>
+              </div>
+            </div>
+
+            <button 
+              onclick="confirmTransfer(this, ${JSON.stringify(q).replace(/"/g, '&quot;')}, '${data.recipient}', '${data.approvalToken}')"
+              class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 py-2.5 rounded-xl text-xs font-bold text-white transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+              <i class="fa-solid fa-fingerprint text-sm"></i>
+              <span>Aprobar y Transferir en Belo (Human-in-the-Loop)</span>
+            </button>
+          </div>
+        `;
+      }
+
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-purple-600/30 border border-purple-500/30 flex items-center justify-center shrink-0 text-purple-300 text-xs">
+          <i class="fa-solid fa-robot"></i>
+        </div>
+        <div class="glass p-4 rounded-2xl rounded-tl-none text-sm text-slate-200 space-y-2 leading-relaxed">
+          <div>${formatMarkdown(data.reply)}</div>
+          ${cardHtml}
+        </div>
+      `;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+    }
+
+    async function confirmTransfer(btn, quote, recipientTag, approvalToken) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin mr-1"></i> Procesando en red Belo...';
+
+      try {
+        const response = await fetch('/api/confirm-transfer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            quote: quote,
+            recipientTag: recipientTag,
+            senderTag: '@joseramirez2861',
+            approvalToken: approvalToken
+          })
+        });
+        const result = await response.json();
+
+        const parent = btn.parentElement;
+        parent.innerHTML = `
+          <div class="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl space-y-2 text-xs">
+            <div class="flex items-center gap-2 text-emerald-400 font-bold">
+              <i class="fa-solid fa-circle-check text-sm"></i>
+              <span>¡Transferencia Exitosa e Instantánea!</span>
+            </div>
+            <div class="text-[11px] text-slate-300 space-y-0.5 font-mono">
+              <p>ID TX: <span class="text-emerald-300">${result.transactionId}</span></p>
+              <p>Enviado: ${result.amountSent} → Recibido: ${result.amountReceived}</p>
+              <p class="text-emerald-400 font-semibold">${result.savings}</p>
+            </div>
+            <a href="${result.receiptUrl}" target="_blank" class="inline-flex items-center gap-1.5 text-xs text-purple-300 hover:text-purple-200 bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-purple-500/30 transition mt-1 font-semibold">
+              <i class="fa-solid fa-file-invoice-dollar text-emerald-400"></i>
+              <span>Ver Comprobante Oficial Digital BeloBridge →</span>
+            </a>
+          </div>
+        `;
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = 'Error al ejecutar. Reintentar';
+      }
+    }
+
+    function formatMarkdown(text) {
+      return text
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`([^`]+)`/g, '<code class="bg-black/40 px-1 py-0.5 rounded text-purple-300 font-mono text-xs">$1</code>')
+        .replace(/\n\n/g, '<br><br>')
+        .replace(/\n/g, '<br>');
+    }
+
+    function appendErrorMessage(msg) {
+      const div = document.createElement('div');
+      div.className = 'p-3 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs rounded-xl';
+      div.innerText = msg;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+    }
+
+    function scrollToBottom() {
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+  </script>
+</body>
+</html>
