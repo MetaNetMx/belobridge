@@ -103,8 +103,21 @@
       </div>
     </div>
 
-    <!-- Live Smart Wallet Pill & Actions -->
-    <div class="flex items-center gap-2 sm:gap-3 text-xs">
+    <!-- Live Smart Wallet Pill, Regional Voice Selector & Actions -->
+    <div class="flex items-center gap-2 sm:gap-3 text-xs flex-wrap">
+      <!-- Selector Regional de Voz Soberana -->
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-500/10 border border-purple-500/25 text-xs shadow-sm">
+        <i class="fa-solid fa-earth-americas text-emerald-400 text-xs"></i>
+        <label for="userRegionSelect" class="text-[10px] text-purple-300 hidden md:inline font-medium">Acento:</label>
+        <select id="userRegionSelect" onchange="setUserRegion(this.value)" class="bg-transparent text-slate-200 text-xs font-semibold focus:outline-none cursor-pointer">
+          <option value="MX" class="bg-[#12121a] text-slate-200">🇲🇽 México</option>
+          <option value="AR" class="bg-[#12121a] text-slate-200">🇦🇷 Argentina</option>
+          <option value="CO" class="bg-[#12121a] text-slate-200">🇨🇴 Colombia</option>
+          <option value="VE" class="bg-[#12121a] text-slate-200">🇻🇪 Venezuela</option>
+          <option value="PE" class="bg-[#12121a] text-slate-200">🇵🇪 Perú</option>
+        </select>
+      </div>
+
       <div class="flex items-center gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl bg-white/5 border border-white/10">
         <div class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></div>
         <div class="text-right">
@@ -149,17 +162,17 @@
           </div>
 
           <!-- Botón de Audio de Bienvenida con Voz Soberana Sol AI -->
-          <div class="flex items-center justify-between pt-2 border-t border-white/5 mt-2">
+          <div class="flex items-center justify-between pt-2 border-t border-white/5 mt-2 flex-wrap gap-2">
             <button 
               id="voiceBtn_welcome"
-              onclick="playVoiceWelcome('voiceBtn_welcome', 'MX')"
+              onclick="playVoiceWelcome('voiceBtn_welcome')"
               class="text-[11px] text-purple-300 hover:text-white bg-purple-500/10 hover:bg-purple-500/20 px-3 py-1.5 rounded-xl border border-purple-500/20 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
               <i class="fa-solid fa-volume-high text-emerald-400"></i>
-              <span>🔊 Escuchar Bienvenida (Voz Sol AI)</span>
+              <span id="welcomeVoiceText">🔊 Escuchar Bienvenida (Acento Mexicano 🇲🇽)</span>
             </button>
             <span class="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
               <i class="fa-solid fa-microphone-lines text-emerald-400 text-[10px]"></i>
-              <span>Sol AI Voice Active</span>
+              <span id="activeVoiceLabel">Sol AI: México (v_388px7oworq2gt)</span>
             </span>
           </div>
         </div>
@@ -413,6 +426,69 @@
     const walletBalanceText = document.getElementById('walletBalanceText');
     const toastContainer = document.getElementById('toastContainer');
 
+    // Catálogo Soberano de Voces Regionales de Sol AI (BuildSol)
+    const REGION_INFO = {
+      'MX': { flag: '🇲🇽', name: 'México', demonym: 'Mexicano', lang: 'es-MX', voiceId: 'v_388px7oworq2gt' },
+      'AR': { flag: '🇦🇷', name: 'Argentina', demonym: 'Argentino (Rioplatense)', lang: 'es-AR', voiceId: 'v_dkzut3dth2ll4c' },
+      'CO': { flag: '🇨🇴', name: 'Colombia', demonym: 'Colombiano', lang: 'es-CO', voiceId: 'v_aaasbr3650tioh' },
+      'VE': { flag: '🇻🇪', name: 'Venezuela', demonym: 'Venezolano', lang: 'es-VE', voiceId: 'v_zfm9s109d6naqd' },
+      'PE': { flag: '🇵🇪', name: 'Perú', demonym: 'Peruano', lang: 'es-PE', voiceId: 'v_pckmx71rc38qog' }
+    };
+
+    let currentUserRegion = 'MX';
+
+    function detectUserRegion() {
+      // 1. Preferencia explícita guardada por el usuario
+      try {
+        const saved = localStorage.getItem('belobridge_user_region');
+        if (saved && REGION_INFO[saved]) return saved;
+      } catch (e) {}
+
+      // 2. Detección automática por Zona Horaria (Timezone)
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        if (tz.includes('Buenos_Aires') || tz.includes('Cordoba') || tz.includes('Argentina') || tz.includes('Catamarca') || tz.includes('Jujuy') || tz.includes('Mendoza')) return 'AR';
+        if (tz.includes('Mexico') || tz.includes('Cancun') || tz.includes('Monterrey') || tz.includes('Merida') || tz.includes('Chihuahua') || tz.includes('Mazatlan') || tz.includes('Tijuana')) return 'MX';
+        if (tz.includes('Bogota')) return 'CO';
+        if (tz.includes('Caracas')) return 'VE';
+        if (tz.includes('Lima')) return 'PE';
+      } catch (e) {}
+
+      // 3. Detección automática por Idioma del Navegador (navigator.language)
+      const navLang = (navigator.language || navigator.userLanguage || '').toUpperCase();
+      if (navLang.includes('AR')) return 'AR';
+      if (navLang.includes('MX')) return 'MX';
+      if (navLang.includes('CO')) return 'CO';
+      if (navLang.includes('VE')) return 'VE';
+      if (navLang.includes('PE')) return 'PE';
+
+      return 'MX';
+    }
+
+    function setUserRegion(region, silent = false) {
+      if (!REGION_INFO[region]) region = 'MX';
+      currentUserRegion = region;
+      try { localStorage.setItem('belobridge_user_region', region); } catch(e) {}
+
+      const select = document.getElementById('userRegionSelect');
+      if (select && select.value !== region) select.value = region;
+
+      const info = REGION_INFO[region];
+      const welcomeText = document.getElementById('welcomeVoiceText');
+      if (welcomeText) {
+        welcomeText.innerText = `🔊 Escuchar Bienvenida (Acento ${info.name} ${info.flag})`;
+      }
+
+      const activeLabel = document.getElementById('activeVoiceLabel');
+      if (activeLabel) {
+        activeLabel.innerText = `Sol AI: ${info.name} (${info.voiceId})`;
+      }
+
+      if (!silent) {
+        showToast(`🎙️ Región y acento de voz configurados: ${info.name} ${info.flag} (${info.demonym})`, 'success');
+      }
+    }
+
     // Historial Multi-Turn Conversacional
     const conversationHistory = [];
     let activeRecognition = null;
@@ -422,9 +498,10 @@
     let lastAgentMsgId = 0;
     let currentAudio = null;
 
-    // Cargar Saldo de Billetera al Iniciar
+    // Cargar Saldo de Billetera y Región al Iniciar
     window.addEventListener('DOMContentLoaded', () => {
       loadWalletBalance();
+      setUserRegion(detectUserRegion(), true);
     });
 
     function showToast(message, type = 'info') {
@@ -509,8 +586,8 @@
         const recognition = new SpeechRecognition();
         activeRecognition = recognition;
         
-        // Español universal
-        recognition.lang = (navigator.language && navigator.language.startsWith('es')) ? navigator.language : 'es-MX';
+        // Idioma regional adaptado a la preferencia y ubicación del usuario
+        recognition.lang = REGION_INFO[currentUserRegion]?.lang || (navigator.language && navigator.language.startsWith('es') ? navigator.language : 'es-MX');
         recognition.continuous = false;
         recognition.interimResults = true;
         recognition.maxAlternatives = 1;
@@ -650,6 +727,11 @@
         const data = await res.json();
         removeLoadingIndicator(loadingId);
         
+        // Si el agente detectó cambio de región o nacionalidad (ej: "soy argentino", "soy de colombia")
+        if (data.userRegion && REGION_INFO[data.userRegion] && data.userRegion !== currentUserRegion) {
+          setUserRegion(data.userRegion);
+        }
+
         // Registrar respuesta en historial
         if (data.reply) {
           conversationHistory.push({ role: 'assistant', content: data.reply });
@@ -660,7 +742,7 @@
         // Si el usuario dictó por micrófono, reproducir voz automáticamente con Sol AI
         if (wasLastTurnVoice && data.reply) {
           wasLastTurnVoice = false;
-          const targetCurrency = data.quote?.destination?.currency || 'MX';
+          const targetCurrency = data.quote?.destination?.currency || currentUserRegion || 'MX';
           playVoiceSpeech('voiceBtn_' + lastAgentMsgId, data.reply, targetCurrency);
         }
       } catch (err) {
@@ -721,7 +803,7 @@
       msgCounter++;
       lastAgentMsgId = msgCounter;
       const voiceBtnId = 'voiceBtn_' + msgCounter;
-      const targetCurrency = data.quote?.destination?.currency || 'MX';
+      const targetCurrency = data.quote?.destination?.currency || currentUserRegion || 'MX';
       const cleanReplyText = data.reply || '';
 
       const div = document.createElement('div');
@@ -1036,14 +1118,15 @@
       document.querySelectorAll('[id^="voiceBtn_"]').forEach(btn => {
         btn.disabled = false;
         if (btn.id === 'voiceBtn_welcome') {
-          btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i> <span>🔊 Escuchar Bienvenida (Voz Sol AI)</span>';
+          const info = REGION_INFO[currentUserRegion] || REGION_INFO['MX'];
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-emerald-400"></i> <span id="welcomeVoiceText">🔊 Escuchar Bienvenida (Acento ${info.name} ${info.flag})</span>`;
         } else {
           btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i> <span>Escuchar de nuevo (Sol AI)</span>';
         }
       });
     }
 
-    async function playVoiceWelcome(btnId, country = 'MX') {
+    async function playVoiceWelcome(btnId, country = null) {
       const btn = document.getElementById(btnId);
       if (currentAudio && !currentAudio.paused) {
         stopAudioPlayback();
@@ -1051,15 +1134,18 @@
       }
 
       stopAudioPlayback();
+      const effectiveRegion = country || currentUserRegion || 'MX';
+      const info = REGION_INFO[effectiveRegion] || REGION_INFO['MX'];
+
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin text-emerald-400"></i> <span>Iniciando voz Sol AI...</span>';
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-emerald-400"></i> <span>Iniciando voz Sol AI (${info.name})...</span>`;
       }
 
       const audioBanner = document.getElementById('audioPlayerBanner');
       const audioBannerText = document.getElementById('audioPlayerText');
       if (audioBanner) audioBanner.classList.remove('hidden');
-      if (audioBannerText) audioBannerText.innerText = '🔊 Reproduciendo Bienvenida con Voz Soberana Sol AI (México)...';
+      if (audioBannerText) audioBannerText.innerText = `🔊 Reproduciendo Bienvenida con Voz Soberana Sol AI (Acento ${info.name} ${info.flag})...`;
 
       const audio = getOrCreateSharedAudio();
       currentAudio = audio;
@@ -1069,7 +1155,7 @@
       audio.onplay = () => {
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400 animate-pulse"></i> <span>Reproduciendo Voz Sol AI...</span>';
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-emerald-400 animate-pulse"></i> <span>Reproduciendo Voz Sol AI (${info.flag})...</span>`;
         }
       };
 
@@ -1080,26 +1166,26 @@
       audio.onerror = (e) => {
         console.warn('Audio stream error, usando fallback SpeechSynthesis:', e);
         stopAudioPlayback();
-        speakWithBrowserFallback(welcomeText, country);
+        speakWithBrowserFallback(welcomeText, effectiveRegion);
       };
 
       try {
-        audio.src = '/api/voice/welcome?country=' + encodeURIComponent(country);
+        audio.src = '/api/voice/welcome?country=' + encodeURIComponent(effectiveRegion) + '&region=' + encodeURIComponent(effectiveRegion);
         await audio.play();
       } catch (playErr) {
         console.warn('Audio play error / Autoplay, activando fallback:', playErr);
-        const spoken = speakWithBrowserFallback(welcomeText, country);
+        const spoken = speakWithBrowserFallback(welcomeText, effectiveRegion);
         if (!spoken) {
           showToast('Haz clic de nuevo para autorizar el audio en tu navegador.', 'info');
         }
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i> <span>🔊 Escuchar Bienvenida (Voz Sol AI)</span>';
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-emerald-400"></i> <span id="welcomeVoiceText">🔊 Escuchar Bienvenida (Acento ${info.name} ${info.flag})</span>`;
         }
       }
     }
 
-    async function playVoiceSpeech(btnId, rawText, countryOrCurrency = 'MX') {
+    async function playVoiceSpeech(btnId, rawText, countryOrCurrency = null) {
       const btn = document.getElementById(btnId);
       if (currentAudio && !currentAudio.paused) {
         stopAudioPlayback();
@@ -1107,15 +1193,18 @@
       }
 
       stopAudioPlayback();
+      const effectiveRegion = countryOrCurrency || currentUserRegion || 'MX';
+      const info = REGION_INFO[effectiveRegion] || REGION_INFO['MX'];
+
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin text-emerald-400"></i> <span>Sintetizando voz Sol AI...</span>';
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-emerald-400"></i> <span>Sintetizando voz Sol AI (${info ? info.flag : ''})...</span>`;
       }
 
       const audioBanner = document.getElementById('audioPlayerBanner');
       const audioBannerText = document.getElementById('audioPlayerText');
       if (audioBanner) audioBanner.classList.remove('hidden');
-      if (audioBannerText) audioBannerText.innerText = `🔊 Reproduciendo Voz Sol AI (${countryOrCurrency})...`;
+      if (audioBannerText) audioBannerText.innerText = `🔊 Reproduciendo Voz Sol AI (Acento ${info ? info.name + ' ' + info.flag : effectiveRegion})...`;
 
       const audio = getOrCreateSharedAudio();
       currentAudio = audio;
@@ -1123,7 +1212,7 @@
       audio.onplay = () => {
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = `<i class="fa-solid fa-volume-high text-emerald-400 animate-pulse"></i> <span>Reproduciendo (Sol AI)...</span>`;
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-emerald-400 animate-pulse"></i> <span>Reproduciendo (${info ? info.flag : 'Sol AI'})...</span>`;
         }
       };
 
@@ -1134,16 +1223,16 @@
       audio.onerror = (e) => {
         console.warn('Error en stream Sol AI, activando fallback local:', e);
         stopAudioPlayback();
-        speakWithBrowserFallback(rawText, countryOrCurrency);
+        speakWithBrowserFallback(rawText, effectiveRegion);
       };
 
       try {
-        const streamUrl = '/api/voice/stream?text=' + encodeURIComponent(rawText) + '&country=' + encodeURIComponent(countryOrCurrency);
+        const streamUrl = '/api/voice/stream?text=' + encodeURIComponent(rawText) + '&country=' + encodeURIComponent(effectiveRegion) + '&region=' + encodeURIComponent(effectiveRegion);
         audio.src = streamUrl;
         await audio.play();
       } catch (err) {
         console.warn('Autoplay bloqueado o latencia, activando fallback de voz:', err);
-        const spoken = speakWithBrowserFallback(rawText, countryOrCurrency);
+        const spoken = speakWithBrowserFallback(rawText, effectiveRegion);
         if (!spoken) {
           showToast('Haz clic de nuevo para autorizar reproducción de audio.', 'info');
         }

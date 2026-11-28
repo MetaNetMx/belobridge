@@ -200,13 +200,14 @@ def voice_speak(req: VoiceSynthesisRequest, request: Request):
     return res
 
 @app.get("/api/voice/stream")
-def voice_stream(text: str, country: Optional[str] = "MX", speed: Optional[float] = 1.0, request: Request = None):
+def voice_stream(text: str, country: Optional[str] = "MX", region: Optional[str] = None, speed: Optional[float] = 1.0, request: Request = None):
     """Retorna directamente el stream de audio MP3 para reproducción nativa HTML5 inmediata."""
     if request:
         enforce_rate_limit(request, limit=50, window_sec=60)
+    selected_region = region or country or "MX"
     raw_bytes, voice_info = BuildSolVoiceService.get_audio_bytes(
         text=text,
-        country_or_currency=country or "MX",
+        country_or_currency=selected_region,
         speed=speed or 1.0
     )
     if not raw_bytes:
@@ -218,18 +219,20 @@ def voice_stream(text: str, country: Optional[str] = "MX", speed: Optional[float
             "Cache-Control": "public, max-age=86400",
             "Accept-Ranges": "bytes",
             "X-Voice-Id": voice_info.get("id", ""),
+            "X-Voice-Region": selected_region,
             "X-Voice-Provider": "BuildSol",
         }
     )
 
 @app.get("/api/voice/welcome")
-def voice_welcome(country: Optional[str] = "MX", request: Request = None):
+def voice_welcome(country: Optional[str] = "MX", region: Optional[str] = None, request: Request = None):
     """Audio MP3 instantáneo pre-calentado del mensaje de bienvenida."""
     if request:
         enforce_rate_limit(request, limit=50, window_sec=60)
+    selected_region = region or country or "MX"
     raw_bytes, voice_info = BuildSolVoiceService.get_audio_bytes(
         text=BuildSolVoiceService.WELCOME_TEXT,
-        country_or_currency=country or "MX",
+        country_or_currency=selected_region,
         speed=1.0
     )
     if not raw_bytes:
@@ -241,6 +244,7 @@ def voice_welcome(country: Optional[str] = "MX", request: Request = None):
             "Cache-Control": "public, max-age=86400",
             "Accept-Ranges": "bytes",
             "X-Voice-Id": voice_info.get("id", ""),
+            "X-Voice-Region": selected_region,
             "X-Voice-Provider": "BuildSol",
         }
     )

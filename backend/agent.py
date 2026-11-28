@@ -182,6 +182,44 @@ class BeloAgent:
                 "wallet": wallet,
             }
 
+        # 3.5. Detección y Configuración de Región / Acento del Usuario
+        lower_raw = raw.lower()
+        if re.search(r"\b(soy\s+de\s+argentina|acento\s+argentino|hablame\s+en\s+argentino|habla\s+argentino|como\s+argentino|soy\s+argentino|de\s+buenos\s+aires)\b", lower_raw):
+            return {
+                "reply": "¡De una, che! Desde ahora te hablo con acento argentino 🇦🇷 para mover tus fondos sin vueltas, con cotización asegurada y 0% de comisión por BeloTag.",
+                "action": "set_region",
+                "userRegion": "AR",
+                "requiresApproval": False,
+            }
+        if re.search(r"\b(soy\s+de\s+m[eé]xico|acento\s+mexicano|hablame\s+en\s+mexicano|habla\s+mexicano|como\s+mexicano|soy\s+mexicano)\b", lower_raw):
+            return {
+                "reply": "¡Órale, claro que sí! Desde ahora te hablo con acento mexicano 🇲🇽. Dime a quién le mandamos lana hoy por Belo sin pagar ni un peso de comisión.",
+                "action": "set_region",
+                "userRegion": "MX",
+                "requiresApproval": False,
+            }
+        if re.search(r"\b(soy\s+de\s+colombia|acento\s+colombiano|hablame\s+en\s+colombiano|habla\s+colombiano|como\s+colombiano|soy\s+colombiano|de\s+bogot[aá]|de\s+medell[ií]n)\b", lower_raw):
+            return {
+                "reply": "¡Listo, parcero! Desde ahora te hablo con acento colombiano 🇨🇴. Aquí tienes todo el poder de Belo para mandar tu plata sin comisiones y al instante.",
+                "action": "set_region",
+                "userRegion": "CO",
+                "requiresApproval": False,
+            }
+        if re.search(r"\b(soy\s+de\s+venezuela|acento\s+venezolano|hablame\s+en\s+venezolano|habla\s+venezolano|como\s+venezolano|soy\s+venezolano|de\s+caracas)\b", lower_raw):
+            return {
+                "reply": "¡Chamo, de una! Te hablo con acento venezolano 🇻🇪 para proteger tu dinero con dólares digitales y transferir al momento a tus panas.",
+                "action": "set_region",
+                "userRegion": "VE",
+                "requiresApproval": False,
+            }
+        if re.search(r"\b(soy\s+de\s+per[uú]|acento\s+peruano|hablame\s+en\s+peruano|habla\s+peruano|como\s+peruano|soy\s+peruano|de\s+lima)\b", lower_raw):
+            return {
+                "reply": "¡Bacán! Te hablo con acento peruano 🇵🇪. Todo listo para enviar soles o dólares digitales por Belo sin costo alguno.",
+                "action": "set_region",
+                "userRegion": "PE",
+                "requiresApproval": False,
+            }
+
         # 4. Consulta de Reglas
         if re.search(r"\b(reglas|pol[ií]ticas|l[ií]mites|pol[ií]tica\s+de\s+gasto)\b", text):
             rules = BeloService.get_rules()
