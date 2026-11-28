@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from belo_client import BeloService
@@ -91,6 +91,10 @@ async def global_exception_handler(request: Request, exc: Exception):
     return JSONResponse(status_code=500, content={"error": "INTERNAL_SERVER_ERROR", "detail": "Error interno del servidor."})
 
 agent = BeloAgent()
+
+@app.on_event("startup")
+def startup_event():
+    BuildSolVoiceService.prewarm_cache()
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=1000)
@@ -194,6 +198,52 @@ def voice_speak(req: VoiceSynthesisRequest, request: Request):
         status = 503 if res.get("code") == "NO_API_KEY" else 400
         raise HTTPException(status_code=status, detail=scrub_secrets(res.get("error", "Error en síntesis de voz")))
     return res
+
+@app.get("/api/voice/stream")
+def voice_stream(text: str, country: Optional[str] = "MX", speed: Optional[float] = 1.0, request: Request = None):
+    """Retorna directamente el stream de audio MP3 para reproducción nativa HTML5 inmediata."""
+    if request:
+        enforce_rate_limit(request, limit=50, window_sec=60)
+    raw_bytes, voice_info = BuildSolVoiceService.get_audio_bytes(
+        text=text,
+        country_or_currency=country or "MX",
+        speed=speed or 1.0
+    )
+    if not raw_bytes:
+        raise HTTPException(status_code=500, detail="No se pudo sintetizar el flujo de audio.")
+    return Response(
+        content=raw_bytes,
+        media_type="audio/mpeg",
+        headers={
+            "Cache-Control": "public, max-age=86400",
+            "Accept-Ranges": "bytes",
+            "X-Voice-Id": voice_info.get("id", ""),
+            "X-Voice-Provider": "BuildSol",
+        }
+    )
+
+@app.get("/api/voice/welcome")
+def voice_welcome(country: Optional[str] = "MX", request: Request = None):
+    """Audio MP3 instantáneo pre-calentado del mensaje de bienvenida."""
+    if request:
+        enforce_rate_limit(request, limit=50, window_sec=60)
+    raw_bytes, voice_info = BuildSolVoiceService.get_audio_bytes(
+        text=BuildSolVoiceService.WELCOME_TEXT,
+        country_or_currency=country or "MX",
+        speed=1.0
+    )
+    if not raw_bytes:
+        raise HTTPException(status_code=500, detail="No se pudo obtener el audio de bienvenida.")
+    return Response(
+        content=raw_bytes,
+        media_type="audio/mpeg",
+        headers={
+            "Cache-Control": "public, max-age=86400",
+            "Accept-Ranges": "bytes",
+            "X-Voice-Id": voice_info.get("id", ""),
+            "X-Voice-Provider": "BuildSol",
+        }
+    )
 
 @app.get("/api/voice/status")
 def voice_status():

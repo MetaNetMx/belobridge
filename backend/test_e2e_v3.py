@@ -131,8 +131,23 @@ def run_tests():
     print(f"   Audio Generated: {len(v_resp.get('audioBase64'))} base64 chars")
     print("   [PASS] BuildSol Latin American voice synthesis verified.")
 
+    # 8. Test Streaming and Pre-warmed Audio Endpoints
+    print("\n8. Testing GET /api/voice/welcome and GET /api/voice/stream ...")
+    res_welcome = client.get("/api/voice/welcome?country=MX")
+    assert res_welcome.status_code == 200, f"Welcome audio failed: {res_welcome.status_code}"
+    assert res_welcome.headers.get("content-type") == "audio/mpeg", "Expected audio/mpeg content-type"
+    assert len(res_welcome.content) > 1000, "Expected non-empty audio content"
+    print(f"   Welcome MP3 Bytes: {len(res_welcome.content)} bytes (Audio OK)")
+
+    res_stream = client.get("/api/voice/stream?text=Prueba+de+flujo+de+voz&country=MX")
+    assert res_stream.status_code == 200, f"Stream audio failed: {res_stream.status_code}"
+    assert res_stream.headers.get("content-type") == "audio/mpeg", "Expected audio/mpeg content-type"
+    assert len(res_stream.content) > 1000, "Expected non-empty audio content"
+    print(f"   Stream MP3 Bytes: {len(res_stream.content)} bytes (Audio Stream OK)")
+    print("   [PASS] Audio streaming and pre-warmed endpoints verified.")
+
     print("\n" + "=" * 60)
-    print("🎉 ALL END-TO-END VERIFICATION CHECKS PASSED WITH FLYING COLORS!")
+    print("🎉 ALL 8/8 END-TO-END VERIFICATION CHECKS PASSED WITH FLYING COLORS!")
     print("=" * 60)
 
 if __name__ == "__main__":

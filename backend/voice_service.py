@@ -32,10 +32,18 @@ VOICE_MAP = {
 
 class BuildSolVoiceService:
     _CACHE: Dict[str, str] = {}
+    _BYTES_CACHE: Dict[str, bytes] = {}
+    CACHE_DIR = Path(__file__).resolve().parent / "voice_cache"
     KEY_PATHS = [
         Path(__file__).resolve().parent / "buildsol_key.json",
         Path(__file__).resolve().parent.parent / "buildsol_key.json",
     ]
+
+    WELCOME_TEXT = (
+        "Hola, soy BeloBridge, tu agente de remesas transfronterizas con tecnología de Belo "
+        "y la voz soberana de Sol AI. Transfiero al instante entre México, Colombia, Argentina y Brasil "
+        "con cero por ciento de comisión. ¿A quién deseas enviar hoy?"
+    )
 
     @classmethod
     def get_api_key(cls) -> Optional[str]:
@@ -88,6 +96,69 @@ class BuildSolVoiceService:
         return VOICE_MAP.get(norm, VOICE_MAP["DEFAULT"])
 
     @classmethod
+    def _get_cache_path(cls, voice_id: str, clean_text: str, speed: float) -> Path:
+        import hashlib
+        cls.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        key_str = f"{voice_id}:{clean_text}:{speed}"
+        fname = hashlib.sha256(key_str.encode("utf-8")).hexdigest() + ".mp3"
+        return cls.CACHE_DIR / fname
+
+    @classmethod
+    def get_audio_bytes(
+        cls,
+        text: str,
+        country_or_currency: Optional[str] = "MX",
+        speed: float = 1.0,
+    ) -> tuple[Optional[bytes], Dict[str, str]]:
+        """Obtiene los bytes crudos del audio MP3, usando caché en memoria, disco o síntesis API."""
+        voice_info = cls.get_voice_for_country_or_currency(country_or_currency)
+        voice_id = voice_info["id"]
+        clean_text = cls.clean_text_for_speech(text)
+        if not clean_text:
+            return None, voice_info
+
+        mem_key = f"{voice_id}:{clean_text}:{speed}"
+        if mem_key in cls._BYTES_CACHE:
+            return cls._BYTES_CACHE[mem_key], voice_info
+
+        # Revisar caché en disco
+        cache_path = cls._get_cache_path(voice_id, clean_text, speed)
+        if cache_path.exists():
+            try:
+                audio_bytes = cache_path.read_bytes()
+                if len(audio_bytes) > 100:
+                    cls._BYTES_CACHE[mem_key] = audio_bytes
+                    return audio_bytes, voice_info
+            except Exception as e:
+                logger.warning(f"Error leyendo caché de audio en disco: {e}")
+
+        # Sintetizar con Sol AI
+        api_key = cls.get_api_key()
+        if not api_key:
+            return None, voice_info
+
+        try:
+            import buildsol
+            os.environ["SOL_API_KEY"] = api_key
+            sol = buildsol.Sol()
+            audio = sol.speech.create(text=clean_text, voice_id=voice_id, speed=speed)
+            raw_bytes = audio.content
+
+            # Guardar en memoria y disco
+            if len(cls._BYTES_CACHE) < 50:
+                cls._BYTES_CACHE[mem_key] = raw_bytes
+            try:
+                cache_path.write_bytes(raw_bytes)
+            except Exception:
+                pass
+
+            return raw_bytes, voice_info
+        except Exception as e:
+            safe_err = scrub_secrets(str(e))
+            logger.error(f"Error en BuildSol get_audio_bytes: {safe_err}")
+            return None, voice_info
+
+    @classmethod
     def synthesize_speech(
         cls,
         text: str,
@@ -113,8 +184,8 @@ class BuildSolVoiceService:
 
         voice_info = cls.get_voice_for_country_or_currency(country_or_currency)
         voice_id = voice_info["id"]
+        cache_key = f"{voice_id}:{clean_text}:{speed}"
 
-        cache_key = f"{voice_id}:{clean_text}"
         if cache_key in cls._CACHE:
             return {
                 "ok": True,
@@ -126,16 +197,11 @@ class BuildSolVoiceService:
                 "cached": True
             }
 
-        try:
-            import buildsol
-            os.environ["SOL_API_KEY"] = api_key
-            sol = buildsol.Sol()
-            audio = sol.speech.create(text=clean_text, voice_id=voice_id, speed=speed)
-            
-            b64_audio = base64.b64encode(audio.content).decode("utf-8")
+        raw_bytes, _ = cls.get_audio_bytes(text, country_or_currency, speed)
+        if raw_bytes:
+            b64_audio = base64.b64encode(raw_bytes).decode("utf-8")
             if len(cls._CACHE) < 50:
                 cls._CACHE[cache_key] = b64_audio
-
             return {
                 "ok": True,
                 "audioBase64": b64_audio,
@@ -146,11 +212,25 @@ class BuildSolVoiceService:
                 "characters": len(clean_text),
                 "cached": False
             }
-        except Exception as e:
-            safe_err = scrub_secrets(str(e))
-            logger.error(f"Error en BuildSol speech synthesis: {safe_err}")
-            return {
-                "ok": False,
-                "error": "Error interno al procesar la síntesis de voz.",
-                "code": "SYNTHESIS_FAILED"
-            }
+
+        return {
+            "ok": False,
+            "error": "Error interno al procesar la síntesis de voz.",
+            "code": "SYNTHESIS_FAILED"
+        }
+
+    @classmethod
+    def prewarm_cache(cls):
+        """Pre-calienta en segundo plano el audio de bienvenida para México, Colombia y Argentina."""
+        import threading
+        def _worker():
+            logger.info("Iniciando precalentamiento de voz soberana Sol AI...")
+            for c in ["MX", "CO", "AR"]:
+                try:
+                    cls.get_audio_bytes(cls.WELCOME_TEXT, country_or_currency=c, speed=1.0)
+                    logger.info(f"Voz precalentada exitosamente para {c}")
+                except Exception as e:
+                    logger.warning(f"Precalentamiento de voz falló para {c}: {e}")
+
+        t = threading.Thread(target=_worker, daemon=True, name="BuildSolVoicePrewarm")
+        t.start()
