@@ -74,15 +74,31 @@ flowchart TD
 
 ---
 
-## 🔌 API Endpoints Principales
+## 🔌 API Endpoints & MCP (Model Context Protocol)
 
-| Método | Endpoint | Descripción |
-| :--- | :--- | :--- |
-| `GET` | `/api/health` | Verificación de salud y estado del servicio. |
-| `GET` | `/api/rates` | Consulta de tasas de cambio vigentes respecto a dólares digitales (USD/USDT vs MXN, COP, ARS, BRL). |
-| `POST` | `/api/chat` | Procesa el mensaje del usuario y devuelve respuesta conversacional o tarjeta de confirmación. |
-| `POST` | `/api/confirm-transfer` | Ejecuta la transferencia con token de aprobación humana firmado. |
-| `GET` | `/receipt/{tx_id}` | Renderiza el comprobante oficial digital de la transacción. |
+| Método | Endpoint | Protocolo | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | REST | Verificación de salud y estado de arquitectura v2.1. |
+| `GET` | `/api/rates` | REST | Tasas de cambio en vivo respecto a USDT (MXN, COP, ARS, BRL, USD). |
+| `GET` | `/api/wallet` | REST | Consulta de saldo disponible de la billetera en memoria. |
+| `GET` | `/api/rules` | REST | Políticas de límites y gobernanza de banca agéntica. |
+| `POST` | `/api/chat` | REST | Procesa lenguaje natural con historial multi-turn y guardrails. |
+| `POST` | `/api/confirm-transfer` | REST | Ejecuta la transferencia con token de aprobación firmado y clave de idempotencia. |
+| `POST` | `/mcp` | JSON-RPC 2.0 | Servidor nativo MCP compatible con Claude Code, Goose y agentes de IA. |
+| `GET` | `/api/mcp/tools` | REST / MCP | Especificación de esquemas JSON-Schema de las herramientas MCP. |
+| `GET` | `/receipt/{tx_id}` | HTML | Comprobante digital oficial con hash SHA-256 e impresión PDF. |
+| `GET` | `/receipt/{tx_id}/json` | JSON | Descarga del comprobante criptográfico verificado en JSON. |
+
+---
+
+## 🛡️ Políticas y Gobernanza de Banca Agéntica
+
+1. **Human-in-the-Loop Obligatorio:** Ninguna transferencia se ejecuta sin aprobación expresa del usuario.
+2. **Tokens Únicos con TTL de 120s:** Previene ataques de reproducción (Replay Attacks) y arbitraje de tasas obsoletas.
+3. **Idempotencia Garantizada:** Soporte de `X-Idempotency-Key` para evitar dobles cobros ante reintentos de red.
+4. **Límites de Seguridad:** Tope de **$1,000 USD** por operación y **$5,000 USD** acumulados por día.
+5. **Aritmética Decimal Exacta:** Cero centavos huérfanos gracias a precisión de punto fijo con `Decimal`.
+6. **Escudo Anti-Devaluación:** Cálculo transparente de poder adquisitivo blindado en dólares digitales Belo.
 
 ---
 
@@ -124,7 +140,7 @@ docker run -p 8080:8080 -e PORT=8080 belobridge
 ### Despliegue en Railway
 1. Vincula el repositorio a Railway o ejecuta:
    ```bash
-   railway up
+   railway up --service belobridge
    ```
 2. La configuración declarativa se encuentra en `railway.toml`.
 
@@ -132,7 +148,7 @@ docker run -p 8080:8080 -e PORT=8080 belobridge
 
 ## 📜 Licencia
 
-Distribuido bajo la Licencia MIT. Consulta `LICENSE` para más información.
+Código abierto bajo términos permisivos de uso para el Hackathon 30X & Makers.
 
 ---
 

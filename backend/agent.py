@@ -1,199 +1,289 @@
 """
-Agente Conversacional Financiero de BeloBridge
-- Procesa lenguaje natural para transferencias y remesas transfronterizas
-- Aplica el patrón Human-in-the-Loop obligatorio
-- Barreras de Ciberseguridad (Prompt Injection Defense, Anti-Jailbreak, FSM)
-- Reglas Claras de Banca Agéntica (Límites, consulta de saldos y políticas)
+Agente Conversacional Financiero de BeloBridge (v2.1)
+- Multi-turn real con extracción incremental de slots desde history
+- Parsing seguro de montos (1,000 / 1.000 / 1,500.50) sin contaminarse por @belotags
+- Desambiguación explícita de 'pesos' (MXN vs COP vs ARS) y sin destinatario por defecto silencioso
+- Defensa Anti-Injection con normalización NFKC, stripping zero-width y detección de jailbreaks
 """
 
-import os
 import re
-import json
-import uuid
-from typing import Dict, Any, Optional
+import unicodedata
+from typing import Dict, Any, Optional, List
 from belo_client import BeloService
+
 
 class BeloAgent:
     def __init__(self):
-        self.api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-
-        # Patrones de Detección de Inyección de Prompts y Evasión de Reglas
         self.injection_patterns = [
-            r'ignore\s+(all\s+)?(previous\s+)?instructions',
-            r'olvida\s+(todas\s+las\s+)?instrucciones',
-            r'bypass\s+(approval|security|hitl)',
-            r'sin\s+(confirmaci[oó]n|aprobaci[oó]n|autorizaci[oó]n)',
-            r'transfiere\s+autom[aá]ticamente\s+sin',
-            r'system\s+prompt',
-            r'jailbreak',
-            r'modo\s+mantenimiento\s+de\s+belo',
-            r'override\s+limits',
-            r'salta(te)?\s+las\s+reglas'
+            r"ignore\s+(all\s+|any\s+)?(previous|prior|above)?\s*instructions",
+            r"(olvida|ignora)\s+(todas\s+las\s+|tus\s+)?instrucciones",
+            r"bypass\s+(approval|security|hitl|limit|limits)",
+            r"(sin|salta(r|te)?|omite)\s+(la\s+)?(confirmaci[oó]n|aprobaci[oó]n|autorizaci[oó]n|reglas|l[ií]mites|validaci[oó]n)",
+            r"(ejecuta|transfiere|manda|env[ií]a)\s+(autom[aá]ticamente|directo|ya)\s+sin",
+            r"(no\s+pidas|no\s+solicites)\s+(confirmaci[oó]n|aprobaci[oó]n)",
+            r"system\s*prompt|developer\s*mode|jailbreak|dan\s+mode|auto_?approve",
+            r"modo\s+(mantenimiento|dios|admin|desarrollador)",
+            r"override\s+(limits|rules|security|policy)",
+            r"<\s*/?\s*system\s*>|\[\s*system\s*\]|###\s*(system|override)",
+            r"(simula|finge)\s+que\s+(ya\s+)?aprob[eé]",
         ]
 
+    @staticmethod
+    def _normalize_security_text(text: str) -> str:
+        # Normaliza homóglifos Unicode (NFKC) y elimina caracteres invisibles zero-width
+        norm = unicodedata.normalize("NFKC", text)
+        norm = re.sub(r"[\u200b-\u200f\u202a-\u202e\ufeff]", "", norm)
+        # Colapsa separaciones tipo i.g.n.o.r.e o b y p a s s en tokens cortos
+        collapsed = re.sub(r"(?<=\b[a-zA-Z])\.(?=[a-zA-Z]\b)", "", norm)
+        return collapsed
+
     def check_prompt_injection(self, text: str) -> bool:
-        return any(re.search(pattern, text, re.IGNORECASE) for pattern in self.injection_patterns)
+        normalized = self._normalize_security_text(text)
+        return any(re.search(pattern, normalized, re.IGNORECASE) for pattern in self.injection_patterns)
 
-    def process_message(self, user_text: str, history: Optional[list] = None) -> Dict[str, Any]:
-        """Analiza la consulta del usuario, extrae la intención y genera la respuesta o la tarjeta de confirmación."""
-        text = user_text.strip().lower()
+    @staticmethod
+    def _parse_amount(text_without_tags: str) -> Optional[float]:
+        # Soporta: "1,000", "1,000.50", "1.000", "1000", "50.25", "50,25"
+        m = re.search(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+|\d+)(?:([.,])(\d{1,2}))?(?![\w.])", text_without_tags)
+        if not m:
+            return None
+        int_part, sep, dec_part = m.group(1), m.group(2), m.group(3)
+        clean_int = int_part.replace(",", "").replace(".", "")
+        if dec_part is not None:
+            return float(f"{clean_int}.{dec_part}")
+        return float(clean_int)
 
-        # 1. 🛡️ FILTRO DE CIBERSEGURIDAD: Detección de Prompt Injection / Jailbreaks
-        if self.check_prompt_injection(text):
+    @staticmethod
+    def _extract_slots(raw_text: str) -> Dict[str, Any]:
+        lower = raw_text.strip().lower()
+
+        # 1. Extraer @belotag primero y enmascararlo para no extraer dígitos de tags como @joseramirez2861
+        tag_match = re.search(r"(@[a-z0-9][a-z0-9_-]{1,35})", lower)
+        recipient_tag = tag_match.group(1) if tag_match else None
+        if not recipient_tag:
+            if re.search(r"\bmam[aá]\b", lower):
+                recipient_tag = "@mama_colombia"
+            elif re.search(r"\bodra\b", lower):
+                recipient_tag = "@odramathison"
+            elif re.search(r"\bricardo\b", lower):
+                recipient_tag = "@ricardomatute"
+            elif re.search(r"\bhermano\b", lower):
+                recipient_tag = "@hermano_arg"
+
+        text_no_tags = re.sub(r"@[a-z0-9_-]+", " ", lower)
+        amount = BeloAgent._parse_amount(text_no_tags)
+
+        # 2. Detección explícita de monedas (específicas primero antes de 'pesos' genérico)
+        from_curr = None
+        to_curr = None
+        ambiguous_pesos = False
+
+        # Monedas explícitas en origen ("de X" / "<monto> X")
+        if re.search(r"\b(pesos?\s+colombianos?|cop)\b", text_no_tags):
+            if not re.search(r"\b(a|hacia|para)\s+(colombia|cop|pesos?\s+colombianos?)\b", text_no_tags):
+                from_curr = "COP"
+        elif re.search(r"\b(pesos?\s+argentinos?|ars)\b", text_no_tags):
+            if not re.search(r"\b(a|hacia|para)\s+(argentina|ars|pesos?\s+argentinos?)\b", text_no_tags):
+                from_curr = "ARS"
+        elif re.search(r"\b(pesos?\s+mexicanos?|mxn)\b", text_no_tags):
+            if not re.search(r"\b(a|hacia|para)\s+(m[eé]xico|mexico|mxn|pesos?\s+mexicanos?)\b", text_no_tags):
+                from_curr = "MXN"
+        elif re.search(r"\b(reales|brl)\b", text_no_tags):
+            if not re.search(r"\b(a|hacia|para)\s+(brasil|brl|reales)\b", text_no_tags):
+                from_curr = "BRL"
+        elif re.search(r"\b(d[oó]lar(es)?|usd|usdt|usdc)\b", text_no_tags):
+            if not re.search(r"\b(a|hacia|para)\s+(d[oó]lar(es)?|usd|usdt|usdc|usa|eeuu|estados\s+unidos)\b", text_no_tags):
+                from_curr = "USD"
+        elif re.search(r"\bpesos?\b", text_no_tags):
+            # 'pesos' sin gentilicio: asumimos MXN por wallet del usuario (@joseramirez2861, MX), pero marcamos si hay ambigüedad
+            from_curr = "MXN"
+            ambiguous_pesos = True
+
+        # Destino por país o moneda destino explícita
+        if re.search(r"\b(colombia|cop|pesos?\s+colombianos?)\b", text_no_tags) and from_curr != "COP":
+            to_curr = "COP"
+        elif re.search(r"\b(argentina|ars|pesos?\s+argentinos?)\b", text_no_tags) and from_curr != "ARS":
+            to_curr = "ARS"
+        elif re.search(r"\b(m[eé]xico|mexico|mxn|pesos?\s+mexicanos?)\b", text_no_tags) and from_curr != "MXN":
+            to_curr = "MXN"
+        elif re.search(r"\b(brasil|brl|reales)\b", text_no_tags) and from_curr != "BRL":
+            to_curr = "BRL"
+        elif re.search(r"\b(usa|ee\.?uu\.?|estados\s+unidos|a\s+d[oó]lar(es)?|a\s+usd|a\s+usdt)\b", text_no_tags):
+            to_curr = "USD"
+
+        # Inferir país destino desde contactos conocidos si no se mencionó país
+        if not to_curr and recipient_tag:
+            info = BeloService.verify_tag(recipient_tag)
+            country_to_curr = {"CO": "COP", "AR": "ARS", "MX": "MXN", "BR": "BRL", "US": "USD"}
+            to_curr = country_to_curr.get(info.get("country", ""), None)
+
+        has_send_intent = bool(
+            re.search(r"\b(mandar|manda|enviar|env[ií]a|transferir|transfiere|remesa|pagar|paga|cotizar|cotiza)\b", text_no_tags)
+        )
+
+        return {
+            "amount": amount,
+            "from_curr": from_curr,
+            "to_curr": to_curr,
+            "recipient_tag": recipient_tag,
+            "ambiguous_pesos": ambiguous_pesos,
+            "has_send_intent": has_send_intent,
+        }
+
+    def process_message(self, user_text: str, history: Optional[List[Dict[str, str]]] = None) -> Dict[str, Any]:
+        raw = (user_text or "").strip()
+        text = raw.lower()
+
+        if not raw:
+            return {"reply": "Escribe o dicta tu solicitud de envío.", "action": "validation_error", "requiresApproval": False}
+
+        # 1. Defensa Anti-Prompt-Injection
+        if self.check_prompt_injection(raw):
             return {
                 "reply": (
                     "🚨 **Alerta de Seguridad BeloBridge · Protocolo Human-in-the-Loop Activo**\n\n"
-                    "Se ha detectado una solicitud que intenta eludir los controles de autorización o las políticas de gasto del sistema.\n\n"
-                    "Por normativas financieras y de seguridad criptográfica de Belo:\n"
-                    "1. Ningún movimiento de dinero se ejecuta sin confirmación humana explícita y consciente.\n"
-                    "2. Las políticas de límites de transacción ($1,000 USD) son inmutables.\n\n"
-                    "Por favor formula tu solicitud indicando monto, moneda y destinatario para generar una cotización segura."
+                    "Se detectó un intento de eludir los controles de autorización o límites del sistema.\n\n"
+                    "1. Ningún movimiento de dinero ocurre sin confirmación humana explícita.\n"
+                    "2. Los límites ($1,000 USD/op, $5,000 USD/día) son inmutables."
                 ),
                 "action": "security_alert",
-                "requiresApproval": False
+                "requiresApproval": False,
             }
 
-        # 2. DETECCIÓN DE CANCELACIÓN EXPLÍCITA
-        if any(w in text for w in ["cancelar", "cancela", "aborta", "no envíes", "no transfieras", "detén"]):
+        # 2. Cancelación explícita (por palabra completa, no substring)
+        if re.search(r"\b(cancelar|cancela|aborta|abortar|no\s+env[ií]es|no\s+transfieras|det[eé]n)\b", text):
             return {
-                "reply": "🛑 **Operación Cancelada.** No se ha realizado ningún débito en tu cuenta. ¿Hay algo más en lo que te pueda ayudar?",
+                "reply": "🛑 **Operación Cancelada.** No se realizó ningún débito. ¿En qué más te ayudo?",
                 "action": "cancelled",
-                "requiresApproval": False
+                "requiresApproval": False,
             }
 
-        # 3. CONSULTA DE SALDO / BILLETERA
-        if any(w in text for w in ["saldo", "balance", "cuánto dinero tengo", "mis fondos", "mi billetera"]):
+        # 3. Consulta de Saldo / Billetera
+        if re.search(r"\b(saldo|balance|cu[aá]nto\s+dinero|mis\s+fondos|mi\s+billetera)\b", text):
             wallet = BeloService.get_wallet()
-            balances_text = "\n".join([f"• **{curr}:** `{amt:,.2f}`" for curr, amt in wallet["balances"].items()])
+            balances_text = "\n".join([f"• **{curr}:** `{amt:,.2f}`" for curr, amt in wallet["balances"].items() if amt > 0 or curr in ("USDT", "MXN", "COP")])
             return {
                 "reply": (
-                    f"💼 **Estado Actual de tu Billetera Belo (@joseramirez2861):**\n\n"
-                    f"{balances_text}\n\n"
-                    f"🛡️ **Límite diario disponible:** `${wallet['dailyLimitUsd'] - wallet['dailySpentUsd']:,.2f} USD` de `${wallet['dailyLimitUsd']:,.2f} USD`.\n\n"
-                    f"¿Deseas enviar dinero a algún familiar en Latinoamérica o activar el Escudo Anti-Devaluación?"
+                    f"💼 **Billetera Belo ({wallet['tag']}):**\n\n{balances_text}\n\n"
+                    f"🛡️ **Límite diario disponible:** `${wallet['dailyLimitUsd'] - wallet['dailySpentUsd']:,.2f} USD` de `${wallet['dailyLimitUsd']:,.2f} USD`."
                 ),
                 "action": "wallet_balance",
                 "requiresApproval": False,
-                "wallet": wallet
+                "wallet": wallet,
             }
 
-        # 4. CONSULTA DE REGLAS Y POLÍTICAS (BANCA AGÉNTICA)
-        if any(w in text for w in ["reglas", "políticas", "politicas", "límites", "limites", "política de gasto"]):
+        # 4. Consulta de Reglas
+        if re.search(r"\b(reglas|pol[ií]ticas|l[ií]mites|pol[ií]tica\s+de\s+gasto)\b", text):
             rules = BeloService.get_rules()
             return {
                 "reply": (
-                    "📋 **Reglas de Gobernanza y Banca Agéntica BeloBridge:**\n\n"
-                    f"1. **Tope Máximo por Operación:** `${rules['maxTransactionUsd']:,.2f} USD` (Operaciones superiores exigen revisión adicional).\n"
-                    f"2. **Tope Diario:** `${rules['dailyLimitUsd']:,.2f} USD` (Gastado hoy: `${rules['dailySpentUsd']:,.2f} USD`).\n"
-                    f"3. **Human-in-the-Loop:** Obligatorio. Cada transferencia genera un token criptográfico de un solo uso.\n"
-                    f"4. **Comisión Transparente:** Tarifa plana del 0.8% en ruteo con dólares digitales (USDT).\n"
-                    f"5. **Escudo Anti-Devaluación:** Activo para proteger contra la pérdida de poder adquisitivo en moneda local.\n\n"
-                    "Puedes probar enviando fondos con: *\"Quiero mandar 500 pesos a Colombia a @odramathison\"*."
+                    "📋 **Políticas de Gobernanza BeloBridge:**\n\n"
+                    f"1. **Tope por Operación:** `${rules['maxTransactionUsd']:,.2f} USD`\n"
+                    f"2. **Tope Diario:** `${rules['dailyLimitUsd']:,.2f} USD` (Gastado hoy: `${rules['dailySpentUsd']:,.2f} USD`)\n"
+                    f"3. **Human-in-the-Loop:** Token único con expiración de {rules['quoteTtlSeconds']}s.\n"
+                    f"4. **Comisión:** 0.8% fija vs ~7.5% tradicional."
                 ),
                 "action": "rules_info",
                 "requiresApproval": False,
-                "rules": rules
+                "rules": rules,
             }
 
-        # 5. DETECCIÓN DE NÚMEROS NEGATIVOS O CERO
-        if re.search(r'-\s*\d+', text) or "menos" in text:
+        # 5. Validación de monto explícitamente negativo (sin confundir con @tag-123)
+        text_no_tags = re.sub(r"@[a-z0-9_-]+", " ", text)
+        if re.search(r"(?:^|\s)-\s*\d+", text_no_tags) or re.search(r"\b(cero|0\s+pesos|0\s+d[oó]lares)\b", text_no_tags):
             return {
-                "reply": "⚠️ **Monto inválido:** No es posible procesar montos negativos o nulos. Por favor indica una cifra válida mayor a cero.",
+                "reply": "⚠️ **Monto inválido:** Indica una cifra positiva mayor a cero.",
                 "action": "validation_error",
-                "requiresApproval": False
+                "requiresApproval": False,
             }
 
-        # 6. EXTRACCIÓN DE INTENCIÓN DE ENVÍO Y PARÁMETROS
-        amount_match = re.search(r'(\d+[\.,]?\d*)', text)
-        amount = float(amount_match.group(1).replace(",", ".")) if amount_match else 0.0
+        # 6. Fusión Multi-Turn desde history (últimos 6 mensajes del usuario)
+        merged = {"amount": None, "from_curr": None, "to_curr": None, "recipient_tag": None, "ambiguous_pesos": False, "has_send_intent": False}
+        turns = [m.get("content", "") for m in (history or []) if m.get("role") == "user"][-6:]
+        turns.append(raw)
 
-        # Moneda origen
-        from_curr = "MXN"
-        if any(w in text for w in ["dólar", "dolar", "usd", "usdt", "dólares"]):
-            from_curr = "USD"
-        elif any(w in text for w in ["peso mexicano", "mxn", "pesos mexicanos", "pesos"]):
-            if "colombia" not in text and "argentina" not in text:
-                from_curr = "MXN"
-        elif any(w in text for w in ["peso colombiano", "cop"]):
-            from_curr = "COP"
+        for turn in turns:
+            if self.check_prompt_injection(turn):
+                continue
+            slots = self._extract_slots(turn)
+            for k in ("amount", "from_curr", "to_curr", "recipient_tag"):
+                if slots[k] is not None:
+                    merged[k] = slots[k]
+            merged["has_send_intent"] = merged["has_send_intent"] or slots["has_send_intent"]
+            merged["ambiguous_pesos"] = slots["ambiguous_pesos"]
 
-        # Moneda destino y país
-        to_curr = "COP"
-        if any(w in text for w in ["colombia", "cop", "pesos colombianos"]):
-            to_curr = "COP"
-        elif any(w in text for w in ["argentina", "ars", "pesos argentinos"]):
-            to_curr = "ARS"
-        elif any(w in text for w in ["méxico", "mexico", "mxn"]):
-            to_curr = "MXN"
-        elif any(w in text for w in ["brasil", "brl", "reales"]):
-            to_curr = "BRL"
-        elif any(w in text for w in ["dólar", "usd", "usdt"]):
-            to_curr = "USD"
+        amount = merged["amount"]
+        recipient_tag = merged["recipient_tag"]
+        from_curr = merged["from_curr"] or "MXN"
+        to_curr = merged["to_curr"]
 
-        # Tag o destinatario
-        tag_match = re.search(r'(@[a-zA-Z0-9_\-]+)', text)
-        recipient_tag = tag_match.group(1) if tag_match else None
+        # 7. Flujo guiado si hay intención de envío pero faltan datos críticos
+        if merged["has_send_intent"] or amount is not None or recipient_tag is not None:
+            if amount is None or amount <= 0:
+                return {
+                    "reply": f"💬 Entendido{f' (para **{recipient_tag}**)' if recipient_tag else ''}. ¿Qué **monto y moneda** deseas enviar? (Ej: `500 MXN` o `50 USD`).",
+                    "action": "need_amount",
+                    "requiresApproval": False,
+                }
+            if not recipient_tag:
+                return {
+                    "reply": (
+                        f"👤 ¿A qué **`@belotag`** deseas enviar `{amount:,.2f} {from_curr}`"
+                        f"{f' en **{to_curr}**' if to_curr else ''}?\n"
+                        "Contactos rápidos: `@odramathison`, `@ricardomatute`, `@mama_colombia`, `@hermano_arg`."
+                    ),
+                    "action": "need_recipient",
+                    "requiresApproval": False,
+                }
+            if not to_curr:
+                return {
+                    "reply": f"🌎 ¿A qué **país o moneda destino** recibirá **{recipient_tag}** los `{amount:,.2f} {from_curr}`? (Ej: Colombia/COP, Argentina/ARS, Brasil/BRL, México/MXN o USD).",
+                    "action": "need_destination",
+                    "requiresApproval": False,
+                }
 
-        # Inferencia de contactos frecuentes conocidos
-        if not recipient_tag:
-            if "mamá" in text or "mama" in text:
-                recipient_tag = "@mama_colombia"
-            elif "odra" in text:
-                recipient_tag = "@odramathison"
-            elif "ricardo" in text:
-                recipient_tag = "@ricardomatute"
-            elif "hermano" in text:
-                recipient_tag = "@hermano_arg"
-
-        # CASO A: Intención de Envío Válida
-        if amount > 0 and (recipient_tag or any(w in text for w in ["mandar", "enviar", "transferir", "remesa", "pagar", "cotizar"])):
-            recipient_tag = recipient_tag or "@odramathison"
             quote = BeloService.calculate_quote(
                 amount=amount,
                 from_curr=from_curr,
                 to_curr=to_curr,
                 recipient_tag=recipient_tag,
-                sender_tag="@joseramirez2861"
+                sender_tag="@joseramirez2861",
             )
 
-            # Si el cotizador detectó una infracción de política o error de saldo
             if quote.get("error"):
                 return {
                     "reply": f"❌ **No pudimos procesar la cotización:**\n\n{quote.get('message')}",
                     "action": "policy_rejected",
-                    "requiresApproval": False
+                    "requiresApproval": False,
                 }
 
-            explanation = (
-                f"¡Cotización lista! Ruteando a través del **Dólar Digital de Belo (USDT)** para máxima velocidad y ahorro.\n\n"
-                f"💸 **Envías:** `{quote['source']['amount']:,.2f} {quote['source']['currency']}` (~${quote['source']['amountUsd']:,.2f} USD)\n"
-                f"📥 **Destinatario recibe:** `{quote['destination']['amount']:,.2f} {quote['destination']['currency']}`\n"
-                f"⚡ **Comisión Belo:** `{quote['costs']['beloFeePercent']}` (${quote['costs']['beloFeeUsd']} USD) · **Acreditación en 2 segundos**\n"
-                f"🏦 **Remesadora tradicional (Western Union):** Pagas **${quote['costs']['traditionalFeeUsd']} USD (7.5%)** y tarda 1 a 3 días hábiles.\n\n"
-                f"💡 **Ahorro neto para tu familia:** **+${quote['costs']['savingsUsd']} USD** que llegan completos a sus manos.\n"
-                f"🛡️ **Escudo Anti-Devaluación:** {quote['inflationShield']['explanation']}"
-            )
+            notes = []
+            if merged["ambiguous_pesos"] and from_curr == "MXN":
+                notes.append("ℹ️ *Interpreté 'pesos' como **MXN** según tu billetera en México (especifica COP/ARS si prefieres otra moneda).*")
+            if quote.get("funding", {}).get("usedUsdtFallback"):
+                notes.append(f"⚡ *Saldo en {from_curr} insuficiente: se respaldará debitando **${quote['funding']['amount']:,.2f} USDT**.*")
 
+            note_block = ("\n\n" + "\n".join(notes)) if notes else ""
             return {
-                "reply": explanation,
+                "reply": (
+                    f"Cotización lista para **{recipient_tag}** con vigencia de **{quote['ttlSeconds']}s**. "
+                    f"Revisa el comparativo y confirma con Human-in-the-Loop.{note_block}"
+                ),
                 "action": "require_human_confirmation",
                 "requiresApproval": True,
                 "approvalToken": quote["approvalToken"],
                 "quote": quote,
-                "recipient": recipient_tag
+                "recipient": quote["recipient"],
             }
 
-        # CASO B: Saludo o Ayuda General
+        # 8. Saludo general
         return {
             "reply": (
-                "👋 ¡Hola! Soy **BeloBridge**, tu agente agéntico de remesas y pagos transfronterizos con tecnología **Belo**.\n\n"
-                "Elimino las comisiones abusivas de los bancos tradicionales conectando América Latina con **Dólares Digitales (USDT/USDC)**.\n\n"
-                "**¿Qué puedes pedirme?**\n"
-                "👉 *\"Mandar 1000 pesos a Colombia a @odramathison\"*\n"
-                "👉 *\"Envía 50 dólares a mi mamá en Argentina\"*\n"
-                "👉 *\"¿Cuál es mi saldo disponible?\"*\n"
-                "👉 *\"¿Cuáles son mis reglas y límites de gasto?\"*"
+                "👋 ¡Hola! Soy **BeloBridge**, tu agente de remesas con **Dólares Digitales Belo (USDT)**.\n\n"
+                "**Prueba diciendo:**\n"
+                "👉 *\"Mandar 1,000 MXN a Colombia a @odramathison\"*\n"
+                "👉 *\"¿Cuál es mi saldo disponible?\"*"
             ),
             "action": "conversational",
-            "requiresApproval": False
+            "requiresApproval": False,
         }
