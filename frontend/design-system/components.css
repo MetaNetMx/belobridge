@@ -1,0 +1,127 @@
+/**
+ * Belo Design System — Componentes base (BeloBridge)
+ */
+@import url("./tokens.css");
+
+body.belo-app {
+  font-family: var(--belo-font-sans);
+  background-color: var(--belo-ink);
+  color: var(--belo-text-primary);
+}
+
+.belo-glass {
+  background: var(--belo-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--belo-border-subtle);
+}
+
+.belo-glow-purple {
+  box-shadow: var(--belo-shadow-purple);
+}
+
+.belo-glow-green {
+  box-shadow: var(--belo-shadow-green);
+}
+
+.belo-gradient-brand {
+  background: linear-gradient(135deg, var(--belo-purple) 0%, var(--belo-green) 100%);
+}
+
+.belo-gradient-brand-h {
+  background: linear-gradient(90deg, var(--belo-purple) 0%, var(--belo-green) 100%);
+}
+
+.belo-btn-primary {
+  background: linear-gradient(90deg, var(--belo-purple) 0%, var(--belo-green) 100%);
+  color: #fff;
+  font-weight: 600;
+  border-radius: var(--belo-radius-xl);
+  padding: 0.75rem 1.5rem;
+  transition: opacity var(--belo-duration) var(--belo-ease),
+    transform var(--belo-duration-fast) var(--belo-ease);
+  box-shadow: var(--belo-shadow-purple);
+}
+
+.belo-btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.belo-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.belo-btn-secondary {
+  background: var(--belo-purple-muted);
+  color: #e9d5ff;
+  border: 1px solid var(--belo-purple-border);
+  border-radius: var(--belo-radius-xl);
+  font-weight: 600;
+  transition: background var(--belo-duration) var(--belo-ease);
+}
+
+.belo-btn-secondary:hover {
+  background: rgba(107, 0, 249, 0.22);
+}
+
+.belo-chip {
+  border-radius: var(--belo-radius-pill);
+  border: 1px solid var(--belo-border-default);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  transition: background var(--belo-duration) var(--belo-ease);
+}
+
+.belo-chip:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.belo-chip--accent {
+  border-color: var(--belo-green-border);
+  background: var(--belo-green-muted);
+  color: var(--belo-green-dim);
+}
+
+.belo-badge-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--belo-radius-pill);
+  background: var(--belo-green-muted);
+  color: var(--belo-green-dim);
+  border: 1px solid var(--belo-green-border);
+}
+
+.belo-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.belo-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes belo-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.3;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+}
+
+.belo-pulse-ring {
+  animation: belo-pulse-ring 2s var(--belo-ease) infinite;
+}

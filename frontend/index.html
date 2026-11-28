@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <title>BeloBridge · Agente Autónomo de Remesas y Pagos Transfronterizos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/design-system/tokens.css">
+  <link rel="stylesheet" href="/static/design-system/components.css">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script>
@@ -11,54 +16,59 @@
       darkMode: 'class',
       theme: {
         extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'Cascadia Code', 'monospace']
+          },
           colors: {
             belo: {
-              purple: '#7928CA',
-              dark: '#0B0B0E',
-              card: '#16161E',
-              accent: '#00DF8F',
+              purple: '#6B00F9',
+              'purple-hover': '#5A00D4',
+              navy: '#0D1E44',
+              ink: '#0A0E1A',
+              surface: '#121A2E',
+              elevated: '#161B2E',
+              green: '#00FFB2',
+              'green-dim': '#00DF8F',
               cyan: '#0070F3'
             }
+          },
+          borderRadius: {
+            belo: '1.25rem'
+          },
+          boxShadow: {
+            'belo-purple': '0 0 25px -5px rgba(107, 0, 249, 0.4)',
+            'belo-green': '0 0 25px -5px rgba(0, 255, 178, 0.35)'
           }
         }
       }
     }
   </script>
+  <link rel="icon" href="/static/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     .glass {
-      background: rgba(22, 22, 30, 0.85);
+      background: var(--belo-glass);
       backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--belo-border-subtle);
     }
-    .glow-purple {
-      box-shadow: 0 0 25px -5px rgba(121, 40, 202, 0.35);
-    }
-    .glow-green {
-      box-shadow: 0 0 25px -5px rgba(0, 223, 143, 0.35);
-    }
+    .glow-purple { box-shadow: var(--belo-shadow-purple); }
+    .glow-green { box-shadow: var(--belo-shadow-green); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    @keyframes pulse-ring {
-      0% { transform: scale(0.95); opacity: 0.8; }
-      50% { transform: scale(1.15); opacity: 0.3; }
-      100% { transform: scale(0.95); opacity: 0.8; }
-    }
-    .pulse-ring {
-      animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
+    .pulse-ring { animation: belo-pulse-ring 2s var(--belo-ease, ease) infinite; }
   </style>
 </head>
-<body class="bg-[#0B0B0E] text-slate-100 flex flex-col h-[100dvh] overscroll-y-contain overflow-hidden font-sans">
+<body class="belo-app bg-belo-ink text-slate-100 flex flex-col h-[100dvh] overscroll-y-contain overflow-hidden font-sans">
 
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- Top Notification & Exchange Rate Ticker -->
-  <div class="bg-gradient-to-r from-purple-950/60 via-[#16161E] to-emerald-950/60 border-b border-white/5 px-3 sm:px-4 py-1.5 text-[11px] flex items-center justify-between overflow-x-auto no-scrollbar shrink-0">
+  <div class="bg-gradient-to-r from-belo-purple/20 via-belo-surface to-belo-green/10 border-b border-white/5 px-3 sm:px-4 py-1.5 text-[11px] flex items-center justify-between overflow-x-auto no-scrollbar shrink-0">
     <div class="flex items-center gap-3 sm:gap-4 text-slate-300">
-      <div class="flex items-center gap-1.5 font-semibold text-emerald-400">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <div class="flex items-center gap-1.5 font-semibold text-belo-green-dim">
+        <span class="w-1.5 h-1.5 rounded-full bg-belo-green-dim animate-pulse"></span>
         <span>Paridades Belo (USDT Bridge):</span>
       </div>
       <div class="flex items-center gap-2.5 sm:gap-3 font-mono">
@@ -70,16 +80,16 @@
         <span class="text-white/20">|</span>
         <span>🇧🇷 1 USD = <strong>5.49 BRL (PIX)</strong></span>
         <span class="text-white/20">|</span>
-        <span class="text-emerald-400 font-sans font-medium">⚡ Comisión: <strong>0.0% en BeloTag ($0.00)</strong> (vs 7.5% Bancos)</span>
+        <span class="text-belo-green-dim font-sans font-medium">⚡ Comisión: <strong>0.0% en BeloTag ($0.00)</strong> (vs 7.5% Bancos)</span>
       </div>
     </div>
     <div class="flex items-center gap-3 shrink-0 ml-3">
-      <button onclick="toggleModal('rulesModal')" class="hover:text-purple-300 text-slate-400 transition flex items-center gap-1 text-[11px] cursor-pointer">
-        <i class="fa-solid fa-scale-balanced text-purple-400"></i>
+      <button onclick="toggleModal('rulesModal')" class="hover:text-belo-purple/80 text-slate-400 transition flex items-center gap-1 text-[11px] cursor-pointer">
+        <i class="fa-solid fa-scale-balanced text-belo-purple"></i>
         <span>Políticas</span>
       </button>
-      <button onclick="toggleModal('mcpModal')" class="hover:text-emerald-300 text-emerald-400 transition flex items-center gap-1 text-[11px] font-semibold cursor-pointer">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <button onclick="toggleModal('mcpModal')" class="hover:text-belo-green-dim text-belo-green-dim transition flex items-center gap-1 text-[11px] font-semibold cursor-pointer">
+        <span class="w-1.5 h-1.5 rounded-full bg-belo-green-dim animate-pulse"></span>
         <i class="fa-solid fa-microchip"></i>
         <span>Inspector MCP</span>
       </button>
@@ -89,13 +99,11 @@
   <!-- Header -->
   <header class="glass px-4 sm:px-6 py-3 flex items-center justify-between border-b border-white/10 shrink-0">
     <div class="flex items-center gap-2.5 sm:gap-3">
-      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-emerald-400 flex items-center justify-center font-bold text-white shadow-lg shadow-purple-500/20">
-        <i class="fa-solid fa-bolt text-base sm:text-lg"></i>
-      </div>
+      <img src="/static/assets/belobridge-mark.svg" width="40" height="40" alt="BeloBridge" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-belo-purple shrink-0" />
       <div>
         <div class="flex items-center gap-2">
           <h1 class="font-bold text-base sm:text-lg tracking-tight">BeloBridge</h1>
-          <span class="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span class="belo-badge-live text-[9px] sm:text-[10px]">
             Sponsors: Belo · Sol AI (BuildSol)
           </span>
         </div>
@@ -106,27 +114,27 @@
     <!-- Live Smart Wallet Pill, Regional Voice Selector & Actions -->
     <div class="flex items-center gap-2 sm:gap-3 text-xs flex-wrap">
       <!-- Selector Regional de Voz Soberana -->
-      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-500/10 border border-purple-500/25 text-xs shadow-sm">
-        <i class="fa-solid fa-earth-americas text-emerald-400 text-xs"></i>
-        <label for="userRegionSelect" class="text-[10px] text-purple-300 hidden md:inline font-medium">Acento:</label>
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-belo-purple/10 border border-belo-purple/30 text-xs shadow-sm">
+        <i class="fa-solid fa-earth-americas text-belo-green-dim text-xs"></i>
+        <label for="userRegionSelect" class="text-[10px] text-belo-purple/80 hidden md:inline font-medium">Acento:</label>
         <select id="userRegionSelect" onchange="setUserRegion(this.value)" class="bg-transparent text-slate-200 text-xs font-semibold focus:outline-none cursor-pointer">
-          <option value="MX" class="bg-[#12121a] text-slate-200">🇲🇽 México</option>
-          <option value="AR" class="bg-[#12121a] text-slate-200">🇦🇷 Argentina</option>
-          <option value="CO" class="bg-[#12121a] text-slate-200">🇨🇴 Colombia</option>
-          <option value="VE" class="bg-[#12121a] text-slate-200">🇻🇪 Venezuela</option>
-          <option value="PE" class="bg-[#12121a] text-slate-200">🇵🇪 Perú</option>
+          <option value="MX" class="bg-belo-elevated text-slate-200">🇲🇽 México</option>
+          <option value="AR" class="bg-belo-elevated text-slate-200">🇦🇷 Argentina</option>
+          <option value="CO" class="bg-belo-elevated text-slate-200">🇨🇴 Colombia</option>
+          <option value="VE" class="bg-belo-elevated text-slate-200">🇻🇪 Venezuela</option>
+          <option value="PE" class="bg-belo-elevated text-slate-200">🇵🇪 Perú</option>
         </select>
       </div>
 
       <div class="flex items-center gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl bg-white/5 border border-white/10">
-        <div class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></div>
+        <div class="w-2 h-2 rounded-full bg-belo-green-dim animate-ping"></div>
         <div class="text-right">
           <p class="text-[9px] sm:text-[10px] text-slate-400 hidden xs:block">Saldo Disponible (@joseramirez2861)</p>
-          <p class="font-bold font-mono text-emerald-300 text-[11px] sm:text-xs" id="walletBalanceText">$2,450.00 USDT · 15,000 MXN</p>
+          <p class="font-bold font-mono text-belo-green-dim text-[11px] sm:text-xs" id="walletBalanceText">$2,450.00 USDT · 15,000 MXN</p>
         </div>
       </div>
-      <button onclick="toggleModal('mcpModal')" class="px-2.5 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 transition border border-purple-500/30 flex items-center gap-1.5 text-purple-300 text-xs font-semibold cursor-pointer">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <button onclick="toggleModal('mcpModal')" class="belo-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer">
+        <span class="w-2 h-2 rounded-full bg-belo-green-dim animate-pulse"></span>
         <i class="fa-solid fa-microchip"></i>
         <span class="hidden sm:inline">Inspector MCP</span>
       </button>
@@ -142,21 +150,21 @@
     
     <!-- Welcome Message -->
     <div class="flex gap-2.5 sm:gap-3 max-w-2xl">
-      <div class="w-8 h-8 rounded-full bg-purple-600/30 border border-purple-500/30 flex items-center justify-center shrink-0 text-purple-300 text-xs">
+      <div class="w-8 h-8 rounded-full bg-belo-purple/30 border border-belo-purple/30 flex items-center justify-center shrink-0 text-belo-purple/80 text-xs">
         <i class="fa-solid fa-robot"></i>
       </div>
       <div class="space-y-2">
         <div class="glass p-4 sm:p-5 rounded-2xl rounded-tl-none text-xs sm:text-sm space-y-3 text-slate-200">
-          <p class="font-semibold text-purple-300">👋 ¡Hola! Soy BeloBridge, tu Agente Financiero de Remesas y Pagos Transfronterizos con tecnología Belo.</p>
+          <p class="font-semibold text-belo-purple/80">👋 ¡Hola! Soy BeloBridge, tu Agente Financiero de Remesas y Pagos Transfronterizos con tecnología Belo.</p>
           <p class="leading-relaxed">Conecto América Latina usando los <strong>Dólares Digitales de Belo (USDT/USDC)</strong> para liquidar transferencias al instante con <strong>0.0% de comisión entre cuentas Belo (@belotag)</strong> vs el 7.5% de remesadoras tradicionales.</p>
           
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
-            <div class="p-2.5 bg-emerald-500/10 rounded-xl border border-emerald-500/20 space-y-1">
-              <p class="font-bold text-emerald-400"><i class="fa-solid fa-fingerprint mr-1"></i> Human-in-the-Loop:</p>
+            <div class="p-2.5 bg-belo-green/10 rounded-xl border border-belo-green/20 space-y-1">
+              <p class="font-bold text-belo-green-dim"><i class="fa-solid fa-fingerprint mr-1"></i> Human-in-the-Loop:</p>
               <p class="text-slate-300 text-[11px]">Ningún centavo se mueve sin tu autorización previa explícita.</p>
             </div>
-            <div class="p-2.5 bg-purple-500/10 rounded-xl border border-purple-500/20 space-y-1">
-              <p class="font-bold text-purple-400"><i class="fa-solid fa-shield-halved mr-1"></i> Escudo Anti-Devaluación:</p>
+            <div class="p-2.5 bg-belo-purple/10 rounded-xl border border-belo-purple/20 space-y-1">
+              <p class="font-bold text-belo-purple"><i class="fa-solid fa-shield-halved mr-1"></i> Escudo Anti-Devaluación:</p>
               <p class="text-slate-300 text-[11px]">Blindamos a tu familia contra la inflación en moneda local.</p>
             </div>
           </div>
@@ -166,12 +174,12 @@
             <button 
               id="voiceBtn_welcome"
               onclick="playVoiceWelcome('voiceBtn_welcome')"
-              class="text-[11px] text-purple-300 hover:text-white bg-purple-500/10 hover:bg-purple-500/20 px-3 py-1.5 rounded-xl border border-purple-500/20 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
-              <i class="fa-solid fa-volume-high text-emerald-400"></i>
+              class="text-[11px] text-belo-purple/80 hover:text-white bg-belo-purple/10 hover:bg-belo-purple/20 px-3 py-1.5 rounded-xl border border-belo-purple/20 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+              <i class="fa-solid fa-volume-high text-belo-green-dim"></i>
               <span id="welcomeVoiceText">🔊 Escuchar Bienvenida (Acento Mexicano 🇲🇽)</span>
             </button>
             <span class="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
-              <i class="fa-solid fa-microphone-lines text-emerald-400 text-[10px]"></i>
+              <i class="fa-solid fa-microphone-lines text-belo-green-dim text-[10px]"></i>
               <span id="activeVoiceLabel">Sol AI: México (v_388px7oworq2gt)</span>
             </span>
           </div>
@@ -183,12 +191,12 @@
 
   <!-- Prompt Quick Chips -->
   <div class="max-w-4xl w-full mx-auto px-3 sm:px-4 pb-2 flex gap-2 overflow-x-auto no-scrollbar shrink-0 text-xs text-slate-300">
-    <button onclick="toggleVoiceRecognition()" class="px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer font-bold shadow-sm">
-      <i class="fa-solid fa-microphone text-emerald-400 animate-pulse"></i>
+    <button onclick="toggleVoiceRecognition()" class="px-3 py-1.5 rounded-full bg-belo-green/15 hover:bg-belo-green/25 border border-belo-green/30 text-belo-green-dim whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer font-bold shadow-sm">
+      <i class="fa-solid fa-microphone text-belo-green-dim animate-pulse"></i>
       <span>🎙️ Hablar por Micrófono</span>
     </button>
-    <button onclick="simulateVoiceDictation('Quiero mandar 500 pesos a Colombia a @odramathison')" class="px-3 py-1.5 rounded-full bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer font-medium shadow-sm" title="Simula dictado por voz si no tienes micrófono habilitado">
-      <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i>
+    <button onclick="simulateVoiceDictation('Quiero mandar 500 pesos a Colombia a @odramathison')" class="px-3 py-1.5 rounded-full bg-belo-purple/15 hover:bg-belo-purple/25 border border-belo-purple/30 text-belo-purple/80 whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer font-medium shadow-sm" title="Simula dictado por voz si no tienes micrófono habilitado">
+      <i class="fa-solid fa-wand-magic-sparkles text-belo-purple"></i>
       <span>⚡ Test Voz: Mandar a Colombia</span>
     </button>
     <button onclick="sendQuick('Quiero mandar 1000 pesos a Colombia a @odramathison')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5">
@@ -197,28 +205,28 @@
     <button onclick="sendQuick('Envía 50 dólares a mi hermano en Argentina a @hermano_arg')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5">
       <span>🇺🇸 50 USD a 🇦🇷 @hermano_arg</span>
     </button>
-    <button onclick="sendQuick('Envía 25 USDT a Brasil por PIX a maria.silva@banco.br')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-emerald-500/30 text-emerald-300 whitespace-nowrap transition flex items-center gap-1.5">
-      <i class="fa-brands fa-pix text-emerald-400"></i>
+    <button onclick="sendQuick('Envía 25 USDT a Brasil por PIX a maria.silva@banco.br')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-belo-green/30 text-belo-green-dim whitespace-nowrap transition flex items-center gap-1.5">
+      <i class="fa-brands fa-pix text-belo-green-dim"></i>
       <span>🇧🇷 25 USDT a Brasil (PIX)</span>
     </button>
-    <button onclick="sendQuick('¿Cuál es mi saldo disponible?')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5 text-purple-300">
+    <button onclick="sendQuick('¿Cuál es mi saldo disponible?')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5 text-belo-purple/80">
       <i class="fa-solid fa-wallet"></i>
       <span>Consultar mi Billetera</span>
     </button>
-    <button onclick="sendQuick('¿Cuáles son mis reglas de gasto y límites?')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5 text-emerald-300">
+    <button onclick="sendQuick('¿Cuáles son mis reglas de gasto y límites?')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap transition flex items-center gap-1.5 text-belo-green-dim">
       <i class="fa-solid fa-scale-balanced"></i>
       <span>Ver Políticas de Banca</span>
     </button>
   </div>
 
   <!-- Floating Voice Listening Banner -->
-  <div id="listeningBanner" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 glass border border-emerald-500/50 bg-[#16161E]/95 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 max-w-lg w-[90%] sm:w-auto">
+  <div id="listeningBanner" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 glass border border-belo-green/50 bg-belo-surface/95 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 max-w-lg w-[90%] sm:w-auto">
     <div class="flex items-center gap-2">
-      <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
-      <span class="text-xs font-semibold text-emerald-300" id="listeningBannerText">🎙️ Escuchando... habla tu orden</span>
+      <span class="w-3 h-3 rounded-full bg-belo-green-dim animate-ping"></span>
+      <span class="text-xs font-semibold text-belo-green-dim" id="listeningBannerText">🎙️ Escuchando... habla tu orden</span>
     </div>
     <div class="flex items-center gap-2 ml-auto">
-      <button type="button" onclick="stopAndSubmitVoice()" class="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-xs transition cursor-pointer">
+      <button type="button" onclick="stopAndSubmitVoice()" class="px-3 py-1 bg-belo-green hover:bg-belo-green-dim text-slate-950 font-bold rounded-lg text-xs transition cursor-pointer">
         Enviar
       </button>
       <button type="button" onclick="cancelVoiceRecognition()" class="px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-300 rounded-lg text-xs transition cursor-pointer">
@@ -228,12 +236,12 @@
   </div>
 
   <!-- Floating Audio Player Bar -->
-  <div id="audioPlayerBanner" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 glass border border-purple-500/50 bg-[#16161E]/95 px-5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 max-w-lg w-[90%] sm:w-auto">
+  <div id="audioPlayerBanner" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 glass border border-belo-purple/50 bg-belo-surface/95 px-5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 max-w-lg w-[90%] sm:w-auto">
     <div class="flex items-center gap-2">
-      <i class="fa-solid fa-volume-high text-emerald-400 animate-pulse text-sm"></i>
+      <i class="fa-solid fa-volume-high text-belo-green-dim animate-pulse text-sm"></i>
       <span class="text-xs font-medium text-slate-200" id="audioPlayerText">Reproduciendo voz soberana Sol AI...</span>
     </div>
-    <button type="button" onclick="stopAudioPlayback()" class="px-2.5 py-1 bg-purple-500/30 hover:bg-purple-500/50 text-purple-200 rounded-lg text-xs transition cursor-pointer flex items-center gap-1">
+    <button type="button" onclick="stopAudioPlayback()" class="px-2.5 py-1 bg-belo-purple/30 hover:bg-belo-purple/50 text-belo-purple/70 rounded-lg text-xs transition cursor-pointer flex items-center gap-1">
       <i class="fa-solid fa-stop text-[10px]"></i> <span>Detener</span>
     </button>
   </div>
@@ -246,7 +254,7 @@
           type="text" 
           id="userInput" 
           placeholder="Escribe o habla: 'Quiero mandar 500 pesos a Colombia a @odramathison'..." 
-          class="w-full bg-[#16161E] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-purple-500 transition pr-12"
+          class="w-full bg-belo-surface border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-belo-purple transition pr-12"
           autocomplete="off"
         >
         <!-- Micrófono Voice-to-Remittance -->
@@ -255,7 +263,7 @@
           id="micBtn" 
           onclick="toggleVoiceRecognition()" 
           title="Dictar por voz (Speech-to-Text)"
-          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-400 transition p-2 rounded-lg hover:bg-white/5">
+          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-belo-green-dim transition p-2 rounded-lg hover:bg-white/5">
           <i class="fa-solid fa-microphone text-base" id="micIcon"></i>
         </button>
       </div>
@@ -263,7 +271,7 @@
       <button 
         type="submit" 
         id="sendBtn"
-        class="bg-gradient-to-r from-purple-600 to-emerald-500 hover:from-purple-500 hover:to-emerald-400 px-4 sm:px-6 rounded-xl font-semibold text-xs sm:text-sm transition flex items-center gap-2 shadow-lg shadow-purple-500/20 disabled:opacity-50 disabled:cursor-not-allowed">
+        class="belo-btn-primary px-4 sm:px-6 text-xs sm:text-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
         <span class="hidden xs:inline">Enviar</span>
         <i class="fa-solid fa-paper-plane text-xs"></i>
       </button>
@@ -275,7 +283,7 @@
     <div class="max-w-md w-full glass rounded-3xl p-6 border border-white/10 space-y-4 shadow-2xl relative">
       <div class="flex items-center justify-between pb-3 border-b border-white/10">
         <div class="flex items-center gap-2">
-          <i class="fa-solid fa-shield-halved text-emerald-400 text-lg"></i>
+          <i class="fa-solid fa-shield-halved text-belo-green-dim text-lg"></i>
           <h2 class="font-bold text-sm text-white">Gobernanza y Reglas de Banca Agéntica</h2>
         </div>
         <button onclick="toggleModal('rulesModal')" class="text-slate-400 hover:text-white p-1">
@@ -287,7 +295,7 @@
         <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
           <p class="font-bold text-white flex items-center justify-between">
             <span>🛡️ Límite por Transacción:</span>
-            <span class="text-emerald-400 font-mono font-semibold">$1,000.00 USD</span>
+            <span class="text-belo-green-dim font-mono font-semibold">$1,000.00 USD</span>
           </p>
           <p class="text-[11px] text-slate-400">Ningún usuario o agente autónomo puede solicitar remesas superiores a este tope sin verificación Tier 2.</p>
         </div>
@@ -295,7 +303,7 @@
         <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
           <p class="font-bold text-white flex items-center justify-between">
             <span>📅 Límite Diario Acumulado:</span>
-            <span class="text-purple-400 font-mono font-semibold">$5,000.00 USD</span>
+            <span class="text-belo-purple font-mono font-semibold">$5,000.00 USD</span>
           </p>
           <p class="text-[11px] text-slate-400">Control estricto contra fuga de capitales y transacciones anómalas.</p>
         </div>
@@ -303,7 +311,7 @@
         <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
           <p class="font-bold text-white flex items-center justify-between">
             <span>🔑 Human-in-the-Loop Obligatorio:</span>
-            <span class="text-emerald-400 font-mono font-semibold">Token de 120s</span>
+            <span class="text-belo-green-dim font-mono font-semibold">Token de 120s</span>
           </p>
           <p class="text-[11px] text-slate-400">Tokens criptográficos de un solo uso. Impide Replay Attacks y ejecuciones no consentidas.</p>
         </div>
@@ -311,7 +319,7 @@
         <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
           <p class="font-bold text-white flex items-center justify-between">
             <span>💰 Comisión Fija Transparente:</span>
-            <span class="text-emerald-400 font-mono font-semibold">0.0% en BeloTag ($0.00)</span>
+            <span class="text-belo-green-dim font-mono font-semibold">0.0% en BeloTag ($0.00)</span>
           </p>
           <p class="text-[11px] text-slate-400">Transferencias internas gratis e instantáneas vs ~7.5% de remesadoras tradicionales.</p>
         </div>
@@ -325,10 +333,10 @@
 
   <!-- Modal Inspector MCP Oficial de Belo -->
   <div id="mcpModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-4">
-    <div class="glass w-full max-w-2xl rounded-2xl p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto border border-purple-500/30">
+    <div class="glass w-full max-w-2xl rounded-2xl p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto border border-belo-purple/30">
       <div class="flex items-center justify-between pb-3 border-b border-white/10">
         <div class="flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="w-3 h-3 rounded-full bg-belo-green-dim animate-pulse"></span>
           <h3 class="font-bold text-base text-white">Inspector MCP · Servidor Oficial Belo B2B</h3>
         </div>
         <button onclick="toggleModal('mcpModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">
@@ -339,13 +347,13 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
         <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
           <p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Endpoint Conectado</p>
-          <p class="font-mono text-emerald-400 font-bold text-xs truncate">https://b2b.belo.app/mcp</p>
+          <p class="font-mono text-belo-green-dim font-bold text-xs truncate">https://b2b.belo.app/mcp</p>
           <p class="text-[10px] text-slate-400">Protocolo: Model Context Protocol (MCP) JSON-RPC 2.0</p>
         </div>
         <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
           <p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Autenticación OAuth 2.0</p>
-          <p class="font-mono text-purple-300 font-bold text-xs">Bifrost (https://bifrost.belo.app)</p>
-          <p class="text-[10px] text-emerald-400">Bearer Token Activo (Auto-refresco habilitado)</p>
+          <p class="font-mono text-belo-purple/80 font-bold text-xs">Bifrost (https://bifrost.belo.app)</p>
+          <p class="text-[10px] text-belo-green-dim">Bearer Token Activo (Auto-refresco habilitado)</p>
         </div>
       </div>
 
@@ -353,65 +361,65 @@
       <div class="space-y-2">
         <p class="text-xs font-bold text-slate-300">Herramientas Oficiales de Belo Integradas:</p>
         <div class="space-y-1.5 text-xs font-mono">
-          <div class="p-2.5 rounded-lg bg-black/30 border border-emerald-500/20 flex items-center justify-between">
-            <div><strong class="text-emerald-400">1. belo_get_balances</strong> <span class="text-slate-400 text-[11px] font-sans">· Saldos y rendimientos reales</span></div>
-            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px]">USDT 3.32% · BRL 17.3% · ARS 19%</span>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
+            <div><strong class="text-belo-green-dim">1. belo_get_balances</strong> <span class="text-slate-400 text-[11px] font-sans">· Saldos y rendimientos reales</span></div>
+            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-[10px]">USDT 3.32% · BRL 17.3% · ARS 19%</span>
           </div>
-          <div class="p-2.5 rounded-lg bg-black/30 border border-emerald-500/20 flex items-center justify-between">
-            <div><strong class="text-emerald-400">2. belo_list_contacts</strong> <span class="text-slate-400 text-[11px] font-sans">· Directorio y libreta Belo</span></div>
-            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px]">Directorio Activo</span>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
+            <div><strong class="text-belo-green-dim">2. belo_list_contacts</strong> <span class="text-slate-400 text-[11px] font-sans">· Directorio y libreta Belo</span></div>
+            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-[10px]">Directorio Activo</span>
           </div>
-          <div class="p-2.5 rounded-lg bg-black/30 border border-emerald-500/20 flex items-center justify-between">
-            <div><strong class="text-emerald-400">3. belo_preview_transfer</strong> <span class="text-slate-400 text-[11px] font-sans">· Cotización TTL 60s</span></div>
-            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold">0% Comisión BeloTag</span>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
+            <div><strong class="text-belo-green-dim">3. belo_preview_transfer</strong> <span class="text-slate-400 text-[11px] font-sans">· Cotización TTL 60s</span></div>
+            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-[10px] font-bold">0% Comisión BeloTag</span>
           </div>
-          <div class="p-2.5 rounded-lg bg-black/30 border border-emerald-500/20 flex items-center justify-between">
-            <div><strong class="text-emerald-400">4. belo_confirm_transfer</strong> <span class="text-slate-400 text-[11px] font-sans">· Liquidación con Idempotency-Key</span></div>
-            <span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 text-[10px]">Human-in-the-Loop</span>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
+            <div><strong class="text-belo-green-dim">4. belo_confirm_transfer</strong> <span class="text-slate-400 text-[11px] font-sans">· Liquidación con Idempotency-Key</span></div>
+            <span class="px-2 py-0.5 rounded bg-belo-purple/10 text-belo-purple/80 text-[10px]">Human-in-the-Loop</span>
           </div>
-          <div class="p-2.5 rounded-lg bg-black/30 border border-emerald-500/20 flex items-center justify-between">
-            <div><strong class="text-emerald-400">5. belo_preview_pix_payout</strong> <span class="text-slate-400 text-[11px] font-sans">· Pagar como local en Brasil</span></div>
-            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px]">Par USDT/BRL Live</span>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
+            <div><strong class="text-belo-green-dim">5. belo_preview_pix_payout</strong> <span class="text-slate-400 text-[11px] font-sans">· Pagar como local en Brasil</span></div>
+            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-[10px]">Par USDT/BRL Live</span>
           </div>
         </div>
       </div>
 
       <!-- Sección Sponsor de Voz: Sol AI / BuildSol -->
-      <div class="p-3 bg-gradient-to-r from-teal-950/30 via-emerald-950/20 to-purple-950/30 rounded-xl border border-emerald-500/20 space-y-2 text-xs">
+      <div class="p-3 bg-gradient-to-r from-belo-navy/50 via-belo-green/10 to-belo-purple/10 rounded-xl border border-belo-green/20 space-y-2 text-xs">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span class="w-2 h-2 rounded-full bg-belo-green-dim"></span>
             <strong class="text-white">🎙️ Infraestructura de Voz Soberana: BuildSol AI (Sol AI Plus)</strong>
           </div>
-          <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30 font-semibold">SDK Activo</span>
+          <span class="text-[10px] font-mono text-belo-green-dim bg-belo-green/10 px-2 py-0.5 rounded border border-belo-green/30 font-semibold">SDK Activo</span>
         </div>
         <p class="text-[11px] text-slate-300">Sintetizador TTS de baja latencia con acentos nativos regionales para inclusión financiera ("a prueba de abuelas"):</p>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono">
           <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
             <span class="text-slate-400 block">🇲🇽 México</span>
-            <span class="text-emerald-300 font-bold">MXN · Femenina</span>
+            <span class="text-belo-green-dim font-bold">MXN · Femenina</span>
           </div>
           <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
             <span class="text-slate-400 block">🇨🇴 Colombia</span>
-            <span class="text-emerald-300 font-bold">COP · Femenina</span>
+            <span class="text-belo-green-dim font-bold">COP · Femenina</span>
           </div>
           <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
             <span class="text-slate-400 block">🇦🇷 Argentina</span>
-            <span class="text-emerald-300 font-bold">ARS · Femenina</span>
+            <span class="text-belo-green-dim font-bold">ARS · Femenina</span>
           </div>
           <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
             <span class="text-slate-400 block">🇧🇷 Brasil / Latam</span>
-            <span class="text-emerald-300 font-bold">BRL · PIX Rail</span>
+            <span class="text-belo-green-dim font-bold">BRL · PIX Rail</span>
           </div>
         </div>
       </div>
 
-      <div class="p-3 bg-purple-950/20 rounded-xl border border-purple-500/20 text-[11px] text-slate-300">
-        <p class="font-semibold text-purple-300 mb-1">⚡ Modo Híbrido Resiliente:</p>
+      <div class="p-3 bg-belo-purple/10 rounded-xl border border-belo-purple/20 text-[11px] text-slate-300">
+        <p class="font-semibold text-belo-purple/80 mb-1">⚡ Modo Híbrido Resiliente:</p>
         <p>BeloBridge opera contra la API de Belo en tiempo real. En caso de microcortes de red o latencia durante pitches, el Sticky Circuit Breaker preserva la experiencia sin bloquear transacciones.</p>
       </div>
 
-      <button onclick="toggleModal('mcpModal')" class="w-full bg-gradient-to-r from-purple-600 to-emerald-500 hover:from-purple-500 hover:to-emerald-400 py-2.5 rounded-xl text-xs font-semibold text-white transition">
+      <button onclick="toggleModal('mcpModal')" class="w-full belo-btn-primary py-2.5 text-xs">
         Cerrar Inspector
       </button>
     </div>
@@ -506,12 +514,12 @@
 
     function showToast(message, type = 'info') {
       const toast = document.createElement('div');
-      const bg = type === 'success' ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200' :
+      const bg = type === 'success' ? 'bg-belo-navy/90 border-belo-green/40 text-belo-green/80' :
                  type === 'error' ? 'bg-rose-950/90 border-rose-500/40 text-rose-200' :
-                 'bg-[#16161E]/95 border-purple-500/40 text-slate-200';
-      const icon = type === 'success' ? 'fa-circle-check text-emerald-400' :
+                 'bg-belo-surface/95 border-belo-purple/40 text-slate-200';
+      const icon = type === 'success' ? 'fa-circle-check text-belo-green-dim' :
                    type === 'error' ? 'fa-triangle-exclamation text-rose-400' :
-                   'fa-circle-info text-purple-400';
+                   'fa-circle-info text-belo-purple';
 
       toast.className = `p-3 rounded-xl border shadow-xl flex items-center gap-2.5 text-xs transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto ${bg}`;
       toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHtml(message)}</span>`;
@@ -600,8 +608,8 @@
         recognition.onstart = () => {
           isListening = true;
           hasSubmitted = false;
-          micIcon.className = 'fa-solid fa-microphone-lines text-emerald-400 animate-pulse text-base';
-          micBtn.classList.add('bg-emerald-500/10', 'pulse-ring');
+          micIcon.className = 'fa-solid fa-microphone-lines text-belo-green-dim animate-pulse text-base';
+          micBtn.classList.add('bg-belo-green/10', 'pulse-ring');
           userInput.placeholder = '🎙️ Escuchando tu orden de remesa... (habla ahora)';
           if (banner) banner.classList.remove('hidden');
           if (bannerText) bannerText.innerText = '🎙️ Escuchando... habla tu orden de remesa';
@@ -667,7 +675,7 @@
       }
       isListening = false;
       micIcon.className = 'fa-solid fa-microphone text-base';
-      micBtn.classList.remove('bg-emerald-500/10', 'pulse-ring');
+      micBtn.classList.remove('bg-belo-green/10', 'pulse-ring');
       userInput.placeholder = "Escribe o habla: 'Quiero mandar 500 pesos a Colombia a @odramathison'...";
       const banner = document.getElementById('listeningBanner');
       if (banner) banner.classList.add('hidden');
@@ -767,7 +775,7 @@
       const div = document.createElement('div');
       div.className = 'flex justify-end gap-3';
       div.innerHTML = `
-        <div class="glass bg-purple-600/10 border border-purple-500/20 p-4 rounded-2xl rounded-tr-none text-xs sm:text-sm text-slate-100 max-w-lg leading-relaxed shadow-sm">
+        <div class="glass bg-belo-purple/10 border border-belo-purple/20 p-4 rounded-2xl rounded-tr-none text-xs sm:text-sm text-slate-100 max-w-lg leading-relaxed shadow-sm">
           ${escapeHtml(text)}
         </div>
       `;
@@ -781,11 +789,11 @@
       div.id = id;
       div.className = 'flex gap-3 max-w-md';
       div.innerHTML = `
-        <div class="w-8 h-8 rounded-full bg-purple-600/30 border border-purple-500/30 flex items-center justify-center shrink-0 text-purple-300 text-xs">
+        <div class="w-8 h-8 rounded-full bg-belo-purple/30 border border-belo-purple/30 flex items-center justify-center shrink-0 text-belo-purple/80 text-xs">
           <i class="fa-solid fa-robot"></i>
         </div>
         <div class="glass p-4 rounded-2xl rounded-tl-none text-xs text-slate-400 flex items-center gap-3">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span class="w-2 h-2 rounded-full bg-belo-green-dim animate-ping"></span>
           <span>Analizando paridades y verificando políticas en Belo...</span>
         </div>
       `;
@@ -822,32 +830,32 @@
         const percentSaved = tradFeeNum > 0 ? Math.round((savingsNum / tradFeeNum) * 100) : 89;
 
         cardHtml = `
-          <div class="mt-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-[#1a1a24] to-[#12121a] border border-purple-500/30 space-y-4 shadow-xl relative overflow-hidden">
-            <div class="absolute -right-10 -top-10 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl pointer-events-none"></div>
+          <div class="mt-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-belo-elevated to-belo-surface border border-belo-purple/30 space-y-4 shadow-xl relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-24 h-24 bg-belo-green/10 rounded-full blur-xl pointer-events-none"></div>
 
             <!-- Top Header Tarjeta -->
             <div class="flex items-center justify-between pb-3 border-b border-white/10 text-xs">
               <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="w-2 h-2 rounded-full bg-belo-green-dim animate-pulse"></span>
                 <span class="font-bold text-white tracking-wide">Propuesta Transfronteriza Human-in-the-Loop</span>
               </div>
-              <span id="ttlBadge_${tokenSafe}" class="font-mono text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30 font-semibold">
+              <span id="ttlBadge_${tokenSafe}" class="font-mono text-[10px] text-belo-green-dim bg-belo-green/10 px-2 py-0.5 rounded border border-belo-green/30 font-semibold">
                 ⏳ ${q.ttlSeconds || 60}s garantizados
               </span>
             </div>
 
             <!-- ⚡ JUROR 3-SECOND KPI SUMMARY BANNER -->
-            <div class="p-2.5 rounded-xl bg-gradient-to-r from-emerald-500/20 via-teal-500/10 to-purple-500/20 border border-emerald-500/30 flex items-center justify-between flex-wrap gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-gradient-to-r from-belo-green/20 via-belo-green/10 to-belo-purple/20 border border-belo-green/30 flex items-center justify-between flex-wrap gap-2 text-xs">
               <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs">
+                <span class="w-7 h-7 rounded-lg bg-belo-green/20 text-belo-green-dim flex items-center justify-center font-bold text-xs">
                   <i class="fa-solid fa-bolt"></i>
                 </span>
                 <div>
-                  <p class="font-bold text-emerald-300 text-[11px] sm:text-xs">Comisión BeloTag: 0.0% ($0.00 USD - 100% Gratis)</p>
-                  <p class="text-[10px] text-slate-300">Ahorro neto familiar: <strong class="text-emerald-400">+100% en comisiones (+$${savingsNum.toFixed(2)} USD)</strong></p>
+                  <p class="font-bold text-belo-green-dim text-[11px] sm:text-xs">Comisión BeloTag: 0.0% ($0.00 USD - 100% Gratis)</p>
+                  <p class="text-[10px] text-slate-300">Ahorro neto familiar: <strong class="text-belo-green-dim">+100% en comisiones (+$${savingsNum.toFixed(2)} USD)</strong></p>
                 </div>
               </div>
-              <span class="text-[10px] font-mono text-emerald-400 bg-black/40 px-2 py-0.5 rounded border border-emerald-500/30 font-semibold">
+              <span class="text-[10px] font-mono text-belo-green-dim bg-black/40 px-2 py-0.5 rounded border border-belo-green/30 font-semibold">
                 &lt; 2s liquidación
               </span>
             </div>
@@ -860,34 +868,34 @@
                 <p class="text-[10px] text-slate-400">~$${q.source.amountUsd.toFixed(2)} USD</p>
               </div>
               <div class="flex-1 flex flex-col items-center px-2 sm:px-3">
-                <span class="text-[9px] sm:text-[10px] text-emerald-400 font-mono font-medium">Belo Live MCP</span>
-                <div class="w-full h-0.5 bg-gradient-to-r from-purple-500 via-emerald-400 to-teal-400 my-1 relative">
-                  <span class="absolute left-1/2 -top-1 -translate-x-1/2 w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span class="text-[9px] sm:text-[10px] text-belo-green-dim font-mono font-medium">Belo Live MCP</span>
+                <div class="w-full h-0.5 bg-gradient-to-r from-belo-purple via-belo-green-dim to-belo-green my-1 relative">
+                  <span class="absolute left-1/2 -top-1 -translate-x-1/2 w-2 h-2 rounded-full bg-belo-green-dim"></span>
                 </div>
                 <span class="text-[9px] text-slate-400">0% Comisión · Rápido</span>
               </div>
               <div class="text-center">
                 <p class="text-[10px] text-slate-400">Destino (${recipientSafe})</p>
-                <p class="font-bold text-emerald-400 text-xs sm:text-sm">${q.destination.amount.toLocaleString()} ${escapeHtml(q.destination.currency)}</p>
-                <p class="text-[10px] text-emerald-300/80">${escapeHtml(q.destination.countryLabel)}</p>
+                <p class="font-bold text-belo-green-dim text-xs sm:text-sm">${q.destination.amount.toLocaleString()} ${escapeHtml(q.destination.currency)}</p>
+                <p class="text-[10px] text-belo-green-dim/80">${escapeHtml(q.destination.countryLabel)}</p>
               </div>
             </div>
 
             <!-- Comparativa Visual Dinámica de Costos -->
             <div class="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2 text-xs">
               <p class="font-semibold text-slate-300 flex items-center gap-1.5 text-[11px]">
-                <i class="fa-solid fa-chart-column text-emerald-400"></i>
+                <i class="fa-solid fa-chart-column text-belo-green-dim"></i>
                 <span>Comparativa Real de Costos:</span>
               </p>
               
               <!-- Barra Belo -->
               <div class="space-y-1">
                 <div class="flex justify-between text-[11px]">
-                  <span class="text-emerald-300 font-medium">BeloBridge (0.0%):</span>
-                  <span class="font-mono text-emerald-400 font-bold">$0.00 USD · 100% Gratis</span>
+                  <span class="text-belo-green-dim font-medium">BeloBridge (0.0%):</span>
+                  <span class="font-mono text-belo-green-dim font-bold">$0.00 USD · 100% Gratis</span>
                 </div>
                 <div class="w-full bg-white/5 rounded-full h-2">
-                  <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 rounded-full transition-all duration-500" style="width: 2%"></div>
+                  <div class="bg-gradient-to-r from-belo-green-dim to-belo-green h-2 rounded-full transition-all duration-500" style="width: 2%"></div>
                 </div>
               </div>
 
@@ -904,17 +912,17 @@
             </div>
 
             <!-- Caja de Confirmación Human-in-the-Loop y OTP Seguro -->
-            <div class="p-3 bg-purple-950/30 rounded-xl border border-purple-500/20 space-y-2">
+            <div class="p-3 bg-belo-purple/15 rounded-xl border border-belo-purple/20 space-y-2">
               <div class="flex items-center justify-between text-[11px]">
-                <span class="font-bold text-purple-300 flex items-center gap-1.5">
-                  <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                <span class="font-bold text-belo-purple/80 flex items-center gap-1.5">
+                  <i class="fa-solid fa-shield-halved text-belo-green-dim"></i>
                   <span>Aprobación Human-in-the-Loop:</span>
                 </span>
-                <span class="text-[10px] font-mono text-emerald-400 font-bold" id="timer_${tokenSafe}">60s</span>
+                <span class="text-[10px] font-mono text-belo-green-dim font-bold" id="timer_${tokenSafe}">60s</span>
               </div>
               <p class="text-[10px] text-slate-400">El agente nunca transfiere sin autorización humana explícita. Introduce tu código o confirma directamente:</p>
               <div class="flex items-center gap-2">
-                <input type="password" id="otp_${tokenSafe}" placeholder="Código OTP de verificación (opcional)" maxlength="8" class="bg-black/50 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500 flex-1 font-mono tracking-wider">
+                <input type="password" id="otp_${tokenSafe}" placeholder="Código OTP de verificación (opcional)" maxlength="8" class="bg-black/50 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-belo-green-dim flex-1 font-mono tracking-wider">
               </div>
             </div>
 
@@ -922,7 +930,7 @@
             <button 
               id="btnConfirm_${tokenSafe}"
               onclick="confirmTransfer(this, '${tokenSafe}', '${recipientSafe}')"
-              class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 py-3 rounded-xl text-xs font-bold text-white transition shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer">
+              class="w-full belo-btn-primary bg-gradient-to-r from-belo-green-dim to-belo-green hover:opacity-90 py-3 rounded-xl text-xs font-bold text-white transition shadow-lg shadow-belo-green/25 flex items-center justify-center gap-2 cursor-pointer">
               <i class="fa-solid fa-fingerprint text-base"></i>
               <span>Aprobar y Transferir en Belo ($0 Comisión)</span>
             </button>
@@ -958,7 +966,7 @@
       }
 
       div.innerHTML = `
-        <div class="w-8 h-8 rounded-full bg-purple-600/30 border border-purple-500/30 flex items-center justify-center shrink-0 text-purple-300 text-xs">
+        <div class="w-8 h-8 rounded-full bg-belo-purple/30 border border-belo-purple/30 flex items-center justify-center shrink-0 text-belo-purple/80 text-xs">
           <i class="fa-solid fa-robot"></i>
         </div>
         <div class="glass p-4 sm:p-5 rounded-2xl rounded-tl-none text-xs sm:text-sm text-slate-200 space-y-2 leading-relaxed">
@@ -969,12 +977,12 @@
               id="${voiceBtnId}"
               onclick="playVoiceSpeech('${voiceBtnId}', this.dataset.text, '${targetCurrency}')"
               data-text="${escapeHtml(cleanReplyText)}"
-              class="text-[11px] text-purple-300 hover:text-white bg-purple-500/10 hover:bg-purple-500/20 px-2.5 py-1 rounded-lg border border-purple-500/20 transition flex items-center gap-1.5 cursor-pointer">
-              <i class="fa-solid fa-volume-high text-emerald-400"></i>
+              class="text-[11px] text-belo-purple/80 hover:text-white bg-belo-purple/10 hover:bg-belo-purple/20 px-2.5 py-1 rounded-lg border border-belo-purple/20 transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-volume-high text-belo-green-dim"></i>
               <span>Escuchar con Voz Sol AI</span>
             </button>
             <span class="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
-              <i class="fa-solid fa-microphone-lines text-emerald-400 text-[10px]"></i>
+              <i class="fa-solid fa-microphone-lines text-belo-green-dim text-[10px]"></i>
               <span>Sol AI Voice</span>
             </span>
           </div>
@@ -1029,8 +1037,8 @@
         const txIdSafe = escapeHtml(result.transactionId);
 
         parent.innerHTML = `
-          <div class="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl space-y-3 text-xs">
-            <div class="flex items-center justify-between text-emerald-400 font-bold text-sm">
+          <div class="p-4 bg-belo-green/10 border border-belo-green/30 rounded-2xl space-y-3 text-xs">
+            <div class="flex items-center justify-between text-belo-green-dim font-bold text-sm">
               <span class="flex items-center gap-1.5">
                 <i class="fa-solid fa-circle-check text-base"></i>
                 <span>¡Transferencia Exitosa e Instantánea!</span>
@@ -1040,12 +1048,12 @@
               </button>
             </div>
             <div class="text-[11px] text-slate-300 space-y-1 font-mono bg-black/30 p-2.5 rounded-xl border border-white/5">
-              <p>ID TX: <span class="text-emerald-300 font-semibold">${txIdSafe}</span></p>
+              <p>ID TX: <span class="text-belo-green-dim font-semibold">${txIdSafe}</span></p>
               <p>Enviado: ${escapeHtml(result.amountSent)} ➔ Recibido: ${escapeHtml(result.amountReceived)}</p>
-              <p class="text-emerald-400 font-semibold">${escapeHtml(result.savings)}</p>
-              <p class="text-purple-300">${escapeHtml(result.inflationProtected)}</p>
+              <p class="text-belo-green-dim font-semibold">${escapeHtml(result.savings)}</p>
+              <p class="text-belo-purple/80">${escapeHtml(result.inflationProtected)}</p>
             </div>
-            <a href="${escapeHtml(result.receiptUrl)}" target="_blank" class="inline-flex items-center justify-center w-full gap-2 text-xs text-white bg-gradient-to-r from-purple-600 to-emerald-500 hover:from-purple-500 hover:to-emerald-400 px-4 py-2.5 rounded-xl border border-purple-500/30 transition font-semibold shadow-lg shadow-purple-500/20">
+            <a href="${escapeHtml(result.receiptUrl)}" target="_blank" class="inline-flex items-center justify-center w-full gap-2 text-xs text-white belo-btn-primary hover:opacity-90 px-4 py-2.5 rounded-xl border border-belo-purple/30 transition font-semibold shadow-belo-purple">
               <i class="fa-solid fa-file-invoice-dollar text-sm"></i>
               <span>Ver Comprobante Oficial Digital BeloBridge →</span>
             </a>
@@ -1119,9 +1127,9 @@
         btn.disabled = false;
         if (btn.id === 'voiceBtn_welcome') {
           const info = REGION_INFO[currentUserRegion] || REGION_INFO['MX'];
-          btn.innerHTML = `<i class="fa-solid fa-volume-high text-emerald-400"></i> <span id="welcomeVoiceText">🔊 Escuchar Bienvenida (Acento ${info.name} ${info.flag})</span>`;
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-belo-green-dim"></i> <span id="welcomeVoiceText">🔊 Escuchar Bienvenida (Acento ${info.name} ${info.flag})</span>`;
         } else {
-          btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i> <span>Escuchar de nuevo (Sol AI)</span>';
+          btn.innerHTML = '<i class="fa-solid fa-volume-high text-belo-green-dim"></i> <span>Escuchar de nuevo (Sol AI)</span>';
         }
       });
     }
@@ -1139,7 +1147,7 @@
 
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-emerald-400"></i> <span>Iniciando voz Sol AI (${info.name})...</span>`;
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-belo-green-dim"></i> <span>Iniciando voz Sol AI (${info.name})...</span>`;
       }
 
       const audioBanner = document.getElementById('audioPlayerBanner');
@@ -1155,7 +1163,7 @@
       audio.onplay = () => {
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = `<i class="fa-solid fa-volume-high text-emerald-400 animate-pulse"></i> <span>Reproduciendo Voz Sol AI (${info.flag})...</span>`;
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-belo-green-dim animate-pulse"></i> <span>Reproduciendo Voz Sol AI (${info.flag})...</span>`;
         }
       };
 
@@ -1180,7 +1188,7 @@
         }
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = `<i class="fa-solid fa-volume-high text-emerald-400"></i> <span id="welcomeVoiceText">🔊 Escuchar Bienvenida (Acento ${info.name} ${info.flag})</span>`;
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-belo-green-dim"></i> <span id="welcomeVoiceText">🔊 Escuchar Bienvenida (Acento ${info.name} ${info.flag})</span>`;
         }
       }
     }
@@ -1198,7 +1206,7 @@
 
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-emerald-400"></i> <span>Sintetizando voz Sol AI (${info ? info.flag : ''})...</span>`;
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-belo-green-dim"></i> <span>Sintetizando voz Sol AI (${info ? info.flag : ''})...</span>`;
       }
 
       const audioBanner = document.getElementById('audioPlayerBanner');
@@ -1212,7 +1220,7 @@
       audio.onplay = () => {
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = `<i class="fa-solid fa-volume-high text-emerald-400 animate-pulse"></i> <span>Reproduciendo (${info ? info.flag : 'Sol AI'})...</span>`;
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-belo-green-dim animate-pulse"></i> <span>Reproduciendo (${info ? info.flag : 'Sol AI'})...</span>`;
         }
       };
 
@@ -1238,7 +1246,7 @@
         }
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i> <span>Escuchar con Voz Sol AI</span>';
+          btn.innerHTML = '<i class="fa-solid fa-volume-high text-belo-green-dim"></i> <span>Escuchar con Voz Sol AI</span>';
         }
       }
     }
@@ -1247,7 +1255,7 @@
       return escapeHtml(text)
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         .replace(/\*(.*?)\*/g, '<em>$1</em>')
-        .replace(/`([^`]+)`/g, '<code class="bg-black/40 px-1 py-0.5 rounded text-purple-300 font-mono text-xs">$1</code>')
+        .replace(/`([^`]+)`/g, '<code class="bg-black/40 px-1 py-0.5 rounded text-belo-purple/80 font-mono text-xs">$1</code>')
         .replace(/\n\n/g, '<br><br>')
         .replace(/\n/g, '<br>');
     }

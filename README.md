@@ -1,7 +1,7 @@
 # ⚡ BeloBridge: Agente de Banca Transfronteriza y Voz Soberana
 
-[![Live Demo](https://img.shields.io/badge/Demo%20en%20Vivo-Railway%20200%20OK-00DF8F?style=for-the-badge&logo=railway)](https://belobridge-production.up.railway.app)
-[![Sponsor Belo](https://img.shields.io/badge/Fintech%20Sponsor-Belo%20B2B%20MCP-7928CA?style=for-the-badge)](https://www.belo.app)
+[![Live Demo](https://img.shields.io/badge/Demo%20en%20Vivo-Railway%20200%20OK-00FFB2?style=for-the-badge&logo=railway)](https://belobridge-production.up.railway.app)
+[![Sponsor Belo](https://img.shields.io/badge/Fintech%20Sponsor-Belo%20B2B%20MCP-6B00F9?style=for-the-badge)](https://www.belo.app)
 [![Sponsor BuildSol](https://img.shields.io/badge/Voice%20AI%20Sponsor-Sol%20AI%20Plus-0EA5E9?style=for-the-badge)](https://www.buildsol.ai)
 [![Hackathon](https://img.shields.io/badge/Hackathon-30X%20%26%20Makers-FF0080?style=for-the-badge)](https://hackradar.30x.com)
 [![Version](https://img.shields.io/badge/Release-v3.1.0-blue?style=for-the-badge)](https://github.com/MetaNetMx/belobridge)
@@ -122,6 +122,10 @@ python backend/test_e2e_v3.py
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8050 --reload
 ```
 Abre tu navegador en: `http://127.0.0.1:8050`
+
+### Design System (marca belo)
+
+Tokens y componentes en `frontend/design-system/` (colores oficiales **#6B00F9**, **#0D1E44**, **#00FFB2**, fuente **Inter**). Ver `frontend/design-system/DESIGN_SYSTEM.md` y auditoría en `AUDITORIA.md`.
 
 ---
 
