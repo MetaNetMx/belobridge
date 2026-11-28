@@ -14,6 +14,9 @@
 
 **Corrección:** Copy **“Belo conectado · en vivo”** vs **“Cuenta de práctica”** + texto que explica Digital Twin y HITL.
 
+## Saldo en tiempo real (nov 2025)
+- Franja `walletStrip` arriba del todo: pill **En tiempo real**, `@tag`, moneda principal (no solo USDT), chips de otros saldos, auto-refresh 45 s.
+
 ## Hallazgo P0 (MCP “en vivo” pero saldo falso)
 
 **Causa:** `get_live_balances_or_wallet()` marcaba `liveMcpConnected: true` pero devolvía **solo** `get_wallet()` (twin local 2450 USDT), sin parsear `available` de `belo_get_balances`.

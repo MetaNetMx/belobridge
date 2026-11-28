@@ -75,6 +75,33 @@
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- Saldo en tiempo real (prioridad visual al cargar) -->
+  <div id="walletStrip" class="shrink-0 px-4 sm:px-6 py-3.5 border-b border-belo-green/20 bg-gradient-to-b from-belo-surface to-belo-ink">
+    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+      <div class="tabular-nums min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span id="walletLivePill" class="hidden text-belo-caption px-2 py-0.5 rounded-full border border-belo-green/40 bg-belo-green/10 text-belo-green-dim font-semibold inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-belo-green-dim pulse-ring shrink-0" aria-hidden="true"></span>
+            En tiempo real
+          </span>
+          <span id="walletTag" class="text-belo-caption text-slate-500 truncate"></span>
+        </div>
+        <p class="text-belo-caption text-slate-400" id="walletPrimaryLabel">Tu saldo en Belo</p>
+        <p class="font-bold text-white text-belo-2xl sm:text-3xl tracking-tight" id="walletUsdtText">Cargando…</p>
+        <p class="text-belo-sm text-slate-400 mt-1" id="walletSecondaryLine">
+          <span id="walletLocalLabel">En tu moneda local</span>:
+          <span class="text-belo-green-dim font-semibold" id="walletMxnText">—</span>
+        </p>
+        <div id="walletExtraBalances" class="flex flex-wrap gap-1.5 mt-2 empty:hidden" aria-label="Otros saldos"></div>
+        <p class="text-belo-caption text-slate-600 mt-1.5" id="walletUpdatedAt" aria-live="polite"></p>
+      </div>
+      <button type="button" onclick="loadWalletBalance(true)" class="shrink-0 belo-btn-secondary px-3 py-2 text-belo-sm self-start" title="Actualizar saldo desde Belo">
+        <i class="fa-solid fa-rotate"></i><span class="hidden sm:inline ml-1">Actualizar</span>
+      </button>
+    </div>
+    <p class="max-w-4xl mx-auto text-belo-caption text-slate-500 mt-2 sm:mt-3" id="walletModeHint">Consultando conexión con Belo…</p>
+  </div>
+
   <!-- Barra de confianza (simple) -->
   <div class="bg-gradient-to-r from-belo-purple/20 via-belo-surface to-belo-green/10 border-b border-white/5 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -93,21 +120,6 @@
       <button type="button" onclick="toggleModal('mcpModal')" class="judge-only hidden text-belo-sm text-belo-green-dim font-semibold flex items-center gap-1">
         <i class="fa-solid fa-microchip"></i> Inspector MCP
       </button>
-    </div>
-  </div>
-
-  <!-- Saldo del cliente (siempre visible, también en móvil) -->
-  <div id="walletStrip" class="shrink-0 px-4 sm:px-6 py-3 border-b border-white/10 bg-belo-surface/80">
-    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div class="tabular-nums">
-        <p class="text-belo-caption text-slate-400">Tu saldo para mandar remesas</p>
-        <p class="font-bold text-white text-belo-xl sm:text-belo-2xl" id="walletUsdtText">Cargando…</p>
-        <p class="text-belo-sm text-slate-400 mt-1">
-          <span id="walletLocalLabel">Equivalente en México</span>:
-          <span class="text-belo-green-dim font-semibold" id="walletMxnText">—</span>
-        </p>
-      </div>
-      <p class="text-belo-caption text-slate-500 max-w-md" id="walletModeHint">Consultando conexión con Belo…</p>
     </div>
   </div>
 
@@ -141,7 +153,6 @@
         </select>
       </div>
 
-      <button type="button" onclick="document.getElementById('walletStrip')?.scrollIntoView({behavior:'smooth'})" class="sm:hidden belo-btn-secondary px-3 py-2 text-belo-sm">Ver mi saldo</button>
       <button onclick="toggleModal('mcpModal')" class="advanced-only hidden belo-btn-secondary px-2.5 py-1.5 text-belo-sm flex items-center gap-1.5 cursor-pointer">
         <i class="fa-solid fa-microchip"></i>
         <span class="hidden sm:inline">Técnico</span>
@@ -521,6 +532,77 @@
     };
 
     let lastWalletData = null;
+    let walletPollTimer = null;
+  const WALLET_POLL_MS = 45000;
+  const MCP_TOKEN_ALIASES = { MEXt: 'MXN', COLt: 'COP', ARGt: 'ARS', BRAt: 'BRL', PERt: 'PEN', BOLt: 'BOB', CHLt: 'CLP' };
+
+    function normalizeBalanceMap(balances) {
+      if (!balances) return {};
+      const out = { ...balances };
+      Object.entries(MCP_TOKEN_ALIASES).forEach(([tok, fiat]) => {
+        const v = Number(balances[tok] ?? 0);
+        if (v > 0) out[fiat] = Math.max(Number(out[fiat] ?? 0), v);
+      });
+      return out;
+    }
+
+    function pickPrimaryBalance(balances, region) {
+      const b = normalizeBalanceMap(balances);
+      const local = REGION_LOCAL[region] || REGION_LOCAL.MX;
+      const priority = [
+        local.ccy,
+        'USDT',
+        'USDC',
+        'USD',
+        'MXN',
+        'COP',
+        'ARS',
+        'BRL',
+        'PEN',
+        'BTC',
+        'ETH'
+      ];
+      for (const code of priority) {
+        const val = Number(b[code] ?? 0);
+        if (val > 0) return { code, amount: val, label: friendlyCurrencyLabel(code) };
+      }
+      return { code: 'USDT', amount: Number(b.USDT ?? 0), label: 'dólares digitales (USDT)' };
+    }
+
+    function friendlyCurrencyLabel(code) {
+      const map = {
+        USDT: 'dólares digitales (USDT)',
+        USDC: 'dólares digitales (USDC)',
+        MXN: 'pesos mexicanos',
+        COP: 'pesos colombianos',
+        ARS: 'pesos argentinos',
+        BRL: 'reales brasileños',
+        PEN: 'soles peruanos',
+        USD: 'dólares',
+        BTC: 'Bitcoin',
+        ETH: 'Ethereum'
+      };
+      return map[code] || code;
+    }
+
+    function listExtraBalances(balances, primaryCode, limit = 3) {
+      const b = normalizeBalanceMap(balances);
+      return Object.entries(b)
+        .filter(([code, amt]) => Number(amt) > 0.0001 && code !== primaryCode)
+        .sort((a, c) => Number(c[1]) - Number(a[1]))
+        .slice(0, limit)
+        .map(([code, amt]) => ({ code, amount: Number(amt) }));
+    }
+
+    function scheduleWalletPoll(live) {
+      if (walletPollTimer) {
+        clearInterval(walletPollTimer);
+        walletPollTimer = null;
+      }
+      if (live) {
+        walletPollTimer = setInterval(() => loadWalletBalance(true), WALLET_POLL_MS);
+      }
+    }
 
     /** Compat: prod antigua devolvía `{ wallet: { wallet: { balances }}}`. */
     function normalizeWalletApiPayload(raw) {
@@ -551,28 +633,81 @@
     function renderWalletAmounts(payload, region) {
       const w = payload.wallet;
       const fmt = window.BeloFormat || {};
-      const usdtVal = Number(w.balances?.USDT ?? 0);
+      const live = !!(payload.liveMcpConnected || w.balanceSource === 'BELO_MCP_LIVE');
+      const primary = pickPrimaryBalance(w.balances, region);
       const local = REGION_LOCAL[region] || REGION_LOCAL.MX;
-      let localVal = Number(w.balances?.[local.ccy] ?? 0);
-      if (localVal === 0 && local.ccy !== 'USDT' && usdtVal > 0 && local.rate) {
-        localVal = usdtVal * local.rate;
+      const balances = normalizeBalanceMap(w.balances);
+      const usdtVal = Number(balances.USDT ?? 0);
+
+      const primaryLabel = document.getElementById('walletPrimaryLabel');
+      const livePill = document.getElementById('walletLivePill');
+      const tagEl = document.getElementById('walletTag');
+      const extraEl = document.getElementById('walletExtraBalances');
+      const updatedEl = document.getElementById('walletUpdatedAt');
+      const secondaryLine = document.getElementById('walletSecondaryLine');
+
+      if (primaryLabel) {
+        primaryLabel.textContent = live
+          ? `Saldo en tu cuenta Belo · ${primary.label}`
+          : `Saldo de práctica · ${primary.label}`;
       }
+      if (livePill) livePill.classList.toggle('hidden', !live);
+      if (tagEl) tagEl.textContent = w.tag ? w.tag : '';
 
       if (walletUsdtText) {
         walletUsdtText.innerText = fmt.formatMoney
-          ? fmt.formatMoney(usdtVal, 'USDT')
-          : `$${usdtVal.toLocaleString('en-US', { minimumFractionDigits: 2 })} USDT`;
+          ? fmt.formatMoney(primary.amount, primary.code)
+          : `${primary.amount.toLocaleString('es-LA')} ${primary.code}`;
       }
+
+      let localVal = Number(balances[local.ccy] ?? 0);
+      if (localVal === 0 && local.ccy !== primary.code && primary.code === 'USDT' && usdtVal > 0 && local.rate) {
+        localVal = usdtVal * local.rate;
+      }
+      const showSecondary =
+        local.ccy !== primary.code ||
+        (primary.amount === 0 && usdtVal === 0 && localVal > 0);
+      if (secondaryLine) secondaryLine.classList.toggle('hidden', !showSecondary && primary.code === local.ccy);
+
       if (walletMxnText) {
-        if (local.ccy === 'USDT' || local.ccy === 'USD') {
+        if (local.ccy === primary.code) {
+          const alt = usdtVal > 0 && primary.code !== 'USDT'
+            ? { code: 'USDT', amount: usdtVal }
+            : listExtraBalances(balances, primary.code, 1)[0];
+          if (alt && secondaryLine) {
+            secondaryLine.classList.remove('hidden');
+            walletMxnText.innerText = fmt.formatMoney
+              ? fmt.formatMoney(alt.amount, alt.code)
+              : `${alt.amount} ${alt.code}`;
+            const labelEl = document.getElementById('walletLocalLabel');
+            if (labelEl) labelEl.textContent = 'También tienes';
+          } else if (secondaryLine) {
+            secondaryLine.classList.add('hidden');
+          }
+        } else if (local.ccy === 'USDT' || local.ccy === 'USD') {
           walletMxnText.innerText = fmt.formatMoney
-            ? fmt.formatMoney(usdtVal, 'USD')
-            : `$${usdtVal.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+            ? fmt.formatMoney(primary.code === 'USDT' ? primary.amount : usdtVal, 'USD')
+            : `$${(primary.code === 'USDT' ? primary.amount : usdtVal).toFixed(2)}`;
         } else {
           walletMxnText.innerText = fmt.formatMoney
-            ? fmt.formatMoney(localVal, local.ccy)
+            ? fmt.formatMoney(localVal > 0 ? localVal : primary.amount * (local.rate || 1), local.ccy)
             : `${localVal.toLocaleString('es-LA')} ${local.ccy}`;
         }
+      }
+
+      if (extraEl) {
+        const extras = listExtraBalances(balances, primary.code, 4);
+        extraEl.innerHTML = extras.map(({ code, amount }) => `
+          <span class="text-belo-caption px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-slate-300">
+            ${fmt.formatMoney ? fmt.formatMoney(amount, code) : `${amount} ${code}`}
+          </span>
+        `).join('');
+      }
+      if (updatedEl) {
+        const t = new Date();
+        updatedEl.textContent = live
+          ? `Actualizado ${t.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })} · se refresca solo cada ${Math.round(WALLET_POLL_MS / 1000)} s`
+          : '';
       }
     }
 
@@ -598,10 +733,11 @@
         const src = lastWalletData?.wallet?.balanceSource;
         hint.textContent = live
           ? (src === 'BELO_MCP_LIVE'
-              ? 'Conectado a Belo: saldo leído de tu cuenta con belo_get_balances. Cada remesa la confirmas tú.'
-              : 'Conectado a Belo (MCP). Cotizaciones en vivo con tu autorización.')
-          : 'Sin conexión MCP ahora (token o red). Si ya configuraste Railway, revisa BELO_ACCESS_TOKEN y BELO_REFRESH_TOKEN.';
+              ? 'Este es el saldo de tu cuenta Belo del reto (MCP en vivo). Cada remesa la confirmas tú en la app.'
+              : 'Conectado a Belo. Cotizaciones y saldo desde el servidor del hackathon.')
+          : 'Modo práctica: conecta OAuth (ver docs/CONECTAR_MCP_BELO.md) para ver tu saldo real aquí.';
       }
+      scheduleWalletPoll(live);
     }
 
     async function updateRatesLiveBadge() {
@@ -742,12 +878,13 @@
       });
     }
 
-    async function loadWalletBalance() {
+    async function loadWalletBalance(silent = false) {
       let live = false;
+      if (!silent && walletUsdtText) walletUsdtText.classList.add('opacity-70');
       try {
         const [wRes, mRes] = await Promise.all([
-          fetch('/api/wallet'),
-          fetch('/api/mcp-status')
+          fetch('/api/wallet', { cache: 'no-store' }),
+          fetch('/api/mcp-status', { cache: 'no-store' })
         ]);
 
         if (wRes.ok) {
@@ -783,6 +920,8 @@
         console.warn('Error loading wallet balance', e);
         if (walletUsdtText) walletUsdtText.innerText = 'No disponible';
         setBeloConnectionUI(false);
+      } finally {
+        if (walletUsdtText) walletUsdtText.classList.remove('opacity-70');
       }
     }
 
