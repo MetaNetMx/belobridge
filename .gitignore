@@ -12,5 +12,6 @@ venv/
 .vscode/
 *token*.json
 belo_token.json
+auth_url_belo.txt
 *key*.json
 buildsol*.json

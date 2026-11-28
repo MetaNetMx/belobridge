@@ -74,11 +74,12 @@ class BeloOAuthManager:
 
         env_access = os.environ.get("BELO_ACCESS_TOKEN")
         if env_access:
+            # Sin expires_at confiable en Railway → forzar refresco pronto (no asumir 24h válidas).
             return {
                 "access_token": env_access,
                 "refresh_token": os.environ.get("BELO_REFRESH_TOKEN", ""),
                 "token_type": "Bearer",
-                "expires_at": int(time.time()) + 86400,
+                "expires_at": int(time.time()) - 1,
             }
 
         # 2. Chequear rutas locales en disco
