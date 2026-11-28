@@ -6,12 +6,10 @@
 [![Hackathon](https://img.shields.io/badge/Hackathon-30X%20%26%20Makers-FF0080?style=for-the-badge)](https://hackradar.30x.com)
 [![Version](https://img.shields.io/badge/Release-v3.1.0-blue?style=for-the-badge)](https://github.com/MetaNetMx/belobridge)
 
-> **Equipo PasoCero · Hackathon 30X & Makers (Noviembre 2026)**  
+> **BeloBridge Labs · Hackathon 30X & Makers (Noviembre 2026)**  
 > **Reto:** Belo · Plata sin Fronteras & Banca Agéntica  
-> **Integrantes:**  
-> - **José Ramírez** (`@joseramirez2861` | Arquitecto de Software & Fullstack AI)  
-> - **Odra Mathison** (`@odramathison` | Estrategia de Negocio y Datos)  
-> - **Ricardo Matute** (`@ricardomatute` | Producto y Desarrollo)
+> **Autor & Arquitecto:**  
+> - **José Ramírez** (`@joseramirez2861` | Solo Founder, Software Architect & Fullstack AI)
 
 ---
 

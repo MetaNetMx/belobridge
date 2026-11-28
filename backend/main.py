@@ -123,7 +123,7 @@ def health():
             "banking": "Belo (Retos: Plata sin Fronteras & Banca Agéntica)",
             "voiceAI": "BuildSol / Sol AI (Voz Soberana Latinoamericana)"
         },
-        "team": "PasoCero",
+        "team": "BeloBridge Labs",
         "mcp": BeloService.get_mcp_health(),
         "voice": {
             "provider": "Sol AI (BuildSol)",
