@@ -68,54 +68,75 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .pulse-ring { animation: belo-pulse-ring 2s var(--belo-ease, ease) infinite; }
+    /* Móvil: chat visible (flex min-h-0) + saldo colapsable */
+    #appFrame { flex: 1 1 0%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    @media (max-width: 639px) {
+      #walletStrip.wallet-collapsed .wallet-strip-details { display: none; }
+      #walletStrip.wallet-collapsed .wallet-strip-hint { display: none; }
+      #walletStrip.wallet-collapsed { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    }
+    .belo-float-above-input {
+      bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+    }
+    @media (min-width: 640px) {
+      .belo-float-above-input { bottom: 5.5rem; }
+    }
   </style>
 </head>
-<body class="belo-app bg-belo-ink text-slate-100 flex flex-col h-[100dvh] overscroll-y-contain overflow-hidden font-sans">
+<body class="belo-app bg-belo-ink text-slate-100 flex flex-col h-[100dvh] max-h-[100dvh] overscroll-y-contain overflow-hidden font-sans">
 
   <!-- Toast Notification Container -->
-  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-[calc(100%-2rem)]"></div>
 
-  <!-- Saldo en tiempo real (prioridad visual al cargar) -->
-  <div id="walletStrip" class="shrink-0 px-4 sm:px-6 py-3.5 border-b border-belo-green/20 bg-gradient-to-b from-belo-surface to-belo-ink">
-    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-      <div class="tabular-nums min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-2 mb-1">
+  <div id="appFrame">
+  <!-- Saldo (colapsable en móvil para dejar sitio al chat) -->
+  <div id="walletStrip" class="wallet-collapsed shrink-0 px-3 sm:px-6 py-2 sm:py-3.5 border-b border-belo-green/20 bg-belo-surface/95 sm:bg-gradient-to-b sm:from-belo-surface sm:to-belo-ink max-sm:wallet-collapsed">
+    <button type="button" id="walletStripToggle" class="max-sm:w-full max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-2 sm:hidden text-left py-1" onclick="toggleWalletStrip()" aria-expanded="false" aria-controls="walletStripBody">
+      <span class="flex items-center gap-2 min-w-0 flex-1">
+        <span id="walletLivePillCompact" class="hidden text-belo-caption px-1.5 py-0.5 rounded-full border border-belo-green/40 text-belo-green-dim font-semibold shrink-0">En vivo</span>
+        <span class="font-bold text-white text-belo-lg truncate" id="walletUsdtTextCompact">Saldo…</span>
+        <span id="walletTagCompact" class="text-belo-caption text-slate-500 truncate shrink-0"></span>
+      </span>
+      <span class="text-belo-caption text-belo-purple-text font-semibold shrink-0" id="walletToggleLabel">Ver detalle ▾</span>
+    </button>
+    <div id="walletStripBody" class="wallet-strip-details max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3 mt-0 sm:mt-0">
+      <div class="tabular-nums min-w-0 flex-1 max-sm:mt-2 sm:mt-0">
+        <div class="flex flex-wrap items-center gap-2 mb-1 max-sm:hidden sm:flex">
           <span id="walletLivePill" class="hidden text-belo-caption px-2 py-0.5 rounded-full border border-belo-green/40 bg-belo-green/10 text-belo-green-dim font-semibold inline-flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-belo-green-dim pulse-ring shrink-0" aria-hidden="true"></span>
             En tiempo real
           </span>
           <span id="walletTag" class="text-belo-caption text-slate-500 truncate"></span>
         </div>
-        <p class="text-belo-caption text-slate-400" id="walletPrimaryLabel">Tu saldo en Belo</p>
-        <p class="font-bold text-white text-belo-2xl sm:text-3xl tracking-tight" id="walletUsdtText">Cargando…</p>
-        <p class="text-belo-sm text-slate-400 mt-1" id="walletSecondaryLine">
+        <p class="text-belo-caption text-slate-400 max-sm:hidden sm:block" id="walletPrimaryLabel">Tu saldo en Belo</p>
+        <p class="font-bold text-white text-belo-xl sm:text-3xl tracking-tight max-sm:hidden sm:block" id="walletUsdtText">Cargando…</p>
+        <p class="text-belo-sm text-slate-400 mt-1 max-sm:text-belo-caption" id="walletSecondaryLine">
           <span id="walletLocalLabel">En tu moneda local</span>:
           <span class="text-belo-green-dim font-semibold" id="walletMxnText">—</span>
         </p>
-        <div id="walletExtraBalances" class="flex flex-wrap gap-1.5 mt-2 empty:hidden" aria-label="Otros saldos"></div>
-        <p class="text-belo-caption text-slate-600 mt-1.5" id="walletUpdatedAt" aria-live="polite"></p>
+        <div id="walletExtraBalances" class="flex flex-wrap gap-1.5 mt-2 empty:hidden max-sm:max-h-16 overflow-y-auto" aria-label="Otros saldos"></div>
+        <p class="text-belo-caption text-slate-600 mt-1.5 max-sm:hidden sm:block" id="walletUpdatedAt" aria-live="polite"></p>
       </div>
-      <button type="button" onclick="loadWalletBalance(true)" class="shrink-0 belo-btn-secondary px-3 py-2 text-belo-sm self-start" title="Actualizar saldo desde Belo">
-        <i class="fa-solid fa-rotate"></i><span class="hidden sm:inline ml-1">Actualizar</span>
+      <button type="button" onclick="loadWalletBalance(true)" class="shrink-0 belo-btn-secondary px-3 py-2 text-belo-sm self-start max-sm:w-full max-sm:justify-center" title="Actualizar saldo desde Belo">
+        <i class="fa-solid fa-rotate"></i><span class="ml-1">Actualizar</span>
       </button>
     </div>
-    <p class="max-w-4xl mx-auto text-belo-caption text-slate-500 mt-2 sm:mt-3" id="walletModeHint">Consultando conexión con Belo…</p>
+    <p class="wallet-strip-hint max-w-4xl mx-auto text-belo-caption text-slate-500 mt-2 sm:mt-3 max-sm:hidden sm:block" id="walletModeHint">Consultando conexión con Belo…</p>
   </div>
 
-  <!-- Barra de confianza (simple) -->
-  <div class="bg-gradient-to-r from-belo-purple/20 via-belo-surface to-belo-green/10 border-b border-white/5 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
-    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-      <span class="belo-badge-live text-belo-caption sm:text-belo-sm">Remesa BeloTag: 0% comisión</span>
-      <span id="ratesLiveBadge" class="text-belo-caption px-2 py-0.5 rounded-full border border-white/10 text-slate-400">Cargando tipo de cambio…</span>
+  <!-- Barra de confianza (compacta en móvil) -->
+  <div class="bg-gradient-to-r from-belo-purple/20 via-belo-surface to-belo-green/10 border-b border-white/5 px-3 sm:px-5 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-3 min-w-0">
+      <span class="belo-badge-live text-belo-caption sm:text-belo-sm truncate max-w-[9.5rem] sm:max-w-none">0% comisión</span>
+      <span id="ratesLiveBadge" class="text-belo-caption px-2 py-0.5 rounded-full border border-white/10 text-slate-400 truncate max-w-[8rem] sm:max-w-none">Cargando…</span>
     </div>
-    <div class="flex items-center gap-3">
-      <button type="button" onclick="toggleModal('paridadesModal')" class="text-belo-sm sm:text-belo-base text-belo-purple-text hover:text-white font-semibold flex items-center gap-1.5">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleModal('paridadesModal')" class="text-belo-caption sm:text-belo-base text-belo-purple-text hover:text-white font-semibold flex items-center gap-1">
         <i class="fa-solid fa-coins text-belo-green-dim"></i>
-        Ver tipos de cambio
+        <span class="hidden sm:inline">Tipos de cambio</span><span class="sm:hidden">Cambio</span>
       </button>
-      <button type="button" onclick="toggleModal('rulesModal')" class="text-belo-sm text-slate-400 hover:text-white flex items-center gap-1">
+      <button type="button" onclick="toggleModal('rulesModal')" class="text-belo-caption sm:text-belo-sm text-slate-400 hover:text-white p-1.5" aria-label="Ayuda">
         <i class="fa-solid fa-circle-question text-belo-purple-soft"></i>
-        Ayuda
       </button>
       <button type="button" onclick="toggleModal('mcpModal')" class="judge-only hidden text-belo-sm text-belo-green-dim font-semibold flex items-center gap-1">
         <i class="fa-solid fa-microchip"></i> Inspector MCP
@@ -123,23 +144,20 @@
     </div>
   </div>
 
-  <!-- Header -->
-  <header class="glass px-4 sm:px-6 py-4 flex items-center justify-between border-b border-white/10 shrink-0">
-    <div class="flex items-center gap-2.5 sm:gap-3">
-      <img src="/static/assets/belobridge-mark.svg" width="40" height="40" alt="BeloBridge" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-belo-purple shrink-0" />
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="belo-heading-lg sm:text-belo-2xl text-white tracking-tight">BeloBridge</h1>
-          <span class="belo-badge-live">
-            Sponsors: Belo · Sol AI (BuildSol)
-          </span>
-        </div>
-        <p class="text-belo-sm sm:text-belo-base text-slate-300 font-medium">Manda remesas con tu voz · Tú autorizas cada envío</p>
+  <!-- Header (una línea en móvil) -->
+  <header class="glass px-3 sm:px-6 py-2 sm:py-4 flex items-center justify-between gap-2 border-b border-white/10 shrink-0">
+    <div class="flex items-center gap-2 min-w-0 flex-1">
+      <img src="/static/assets/belobridge-mark.svg" width="40" height="40" alt="BeloBridge" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl shadow-belo-purple shrink-0" />
+      <div class="min-w-0">
+        <h1 class="text-belo-lg sm:text-belo-2xl text-white tracking-tight font-bold truncate">BeloBridge</h1>
+        <p class="hidden sm:block text-belo-sm text-slate-300 font-medium">Remesas con voz · Tú autorizas</p>
       </div>
+      <span class="belo-badge-live hidden md:inline-flex text-belo-caption shrink-0">
+        Belo · Sol AI
+      </span>
     </div>
 
-    <!-- Live Smart Wallet Pill, Regional Voice Selector & Actions -->
-    <div class="flex items-center gap-2 sm:gap-3 text-belo-sm flex-wrap">
+    <div class="flex items-center gap-1.5 sm:gap-3 text-belo-sm shrink-0">
       <!-- Selector Regional de Voz Soberana -->
       <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-belo-purple/10 border border-belo-purple/30 text-belo-sm shadow-sm">
         <i class="fa-solid fa-earth-americas text-belo-green-dim text-belo-sm"></i>
@@ -164,8 +182,8 @@
     </div>
   </header>
 
-  <!-- Main Chat Area -->
-  <main class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 max-w-4xl w-full mx-auto text-belo-base" id="chatContainer">
+  <!-- Chat (área con scroll; min-h-0 evita que desaparezca en móvil) -->
+  <main class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-3 sm:p-6 space-y-4 max-w-4xl w-full mx-auto text-belo-base scroll-pb-4" id="chatContainer">
     
     <!-- Welcome Message -->
     <div class="flex gap-2.5 sm:gap-3 max-w-2xl">
@@ -173,60 +191,68 @@
         <i class="fa-solid fa-robot"></i>
       </div>
       <div class="space-y-2">
-        <div class="glass p-5 sm:p-6 rounded-2xl rounded-tl-none text-belo-sm sm:text-belo-lg space-y-4 text-slate-100">
-          <p class="font-semibold text-lg sm:text-belo-xl text-white leading-snug">👋 Hola. Te ayudo a mandar <strong>remesas</strong> a tu familia en Latinoamérica.</p>
-          <p class="leading-relaxed text-slate-200">Puedes <strong class="text-white">escribir o hablar</strong>. Yo te explico cuánto llega y <strong class="text-belo-green">tú confirmas</strong> antes de enviar.</p>
+        <div class="glass p-4 sm:p-6 rounded-2xl rounded-tl-none text-belo-sm sm:text-belo-lg space-y-3 text-slate-100">
+          <p class="font-semibold text-belo-lg sm:text-belo-xl text-white leading-snug">👋 Te ayudo a mandar <strong>remesas</strong>.</p>
+          <p class="leading-relaxed text-slate-200 max-sm:text-belo-sm"><strong class="text-white">Escribe abajo</strong> o usa <strong class="text-white">Hablar mi remesa</strong>. <strong class="text-belo-green">Tú confirmas</strong> antes de enviar.</p>
           
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-belo-sm sm:text-belo-base pt-1">
+          <div class="hidden sm:grid grid-cols-2 gap-3 text-belo-base pt-1">
             <div class="p-3 bg-belo-green/10 rounded-xl border border-belo-green/20 space-y-1">
               <p class="font-bold text-belo-green text-base"><i class="fa-solid fa-hand-pointer mr-1"></i> Tú decides</p>
               <p class="text-slate-200">Ningún peso se mueve sin tu autorización.</p>
             </div>
             <div class="p-3 bg-belo-purple/10 rounded-xl border border-belo-purple/20 space-y-1">
               <p class="font-bold text-belo-purple-text text-base"><i class="fa-solid fa-piggy-bank mr-1"></i> Sin comisión BeloTag</p>
-              <p class="text-slate-200">0% entre cuentas Belo (mucho menos que bancos).</p>
+              <p class="text-slate-200">0% entre cuentas Belo.</p>
             </div>
           </div>
 
-          <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-3 border-t border-white/5 mt-2">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-white/5 sm:mt-2">
             <button 
               id="voiceBtn_welcome"
               type="button"
               onclick="playVoiceWelcome('voiceBtn_welcome')"
-              class="belo-btn-primary w-full sm:w-auto text-belo-base px-4 py-3 flex items-center justify-center gap-2">
+              class="belo-btn-secondary w-full sm:belo-btn-primary sm:w-auto text-belo-sm sm:text-belo-base px-3 py-2.5 sm:py-3 flex items-center justify-center gap-2">
               <i class="fa-solid fa-volume-high"></i>
-              <span id="welcomeVoiceText">Escuchar instrucciones (voz clara)</span>
+              <span id="welcomeVoiceText" class="max-sm:text-belo-caption">Escuchar instrucciones</span>
             </button>
-            <p id="activeVoiceLabel" class="text-belo-sm text-slate-400">Te hablamos en español de México</p>
+            <p id="activeVoiceLabel" class="text-belo-caption sm:text-belo-sm text-slate-400 hidden sm:block">Te hablamos en español de México</p>
           </div>
         </div>
       </div>
     </div>
 
+    <!-- Atajos dentro del scroll del chat (no roban altura fija en móvil) -->
+    <div class="max-w-2xl space-y-2 pb-2" id="quickActions">
+      <p class="text-belo-caption sm:text-belo-sm text-slate-400">Atajos:</p>
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button type="button" onclick="toggleVoiceRecognition()" class="belo-btn-primary shrink-0 px-4 py-2.5 text-belo-sm flex items-center gap-2">
+          <i class="fa-solid fa-microphone"></i>
+          Hablar mi remesa
+        </button>
+        <button type="button" onclick="sendRemesaCorridor('MX')" class="belo-chip shrink-0 px-3 py-2 text-belo-sm">🇺🇸→🇲🇽</button>
+        <button type="button" onclick="sendRemesaCorridor('CO')" class="belo-chip shrink-0 px-3 py-2 text-belo-sm">🇺🇸→🇨🇴</button>
+        <button type="button" onclick="sendRemesaCorridor('BR')" class="belo-chip shrink-0 px-3 py-2 text-belo-sm">🇧🇷 PIX</button>
+      </div>
+      <details class="text-belo-caption text-slate-500 sm:hidden">
+        <summary class="cursor-pointer text-belo-purple-text py-1">Más países y saldo</summary>
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button type="button" onclick="sendRemesaCorridor('VE')" class="belo-chip px-3 py-2">🇻🇪</button>
+          <button type="button" onclick="sendRemesaCorridor('AR')" class="belo-chip px-3 py-2">🇦🇷</button>
+          <button type="button" onclick="sendQuick('¿Cuánto dinero tengo disponible para mandar remesas?')" class="belo-chip px-3 py-2">Saldo</button>
+        </div>
+      </details>
+      <div class="hidden sm:flex flex-wrap gap-2 text-belo-base">
+        <button type="button" onclick="sendRemesaCorridor('VE')" class="belo-chip px-4 py-2.5">🇺🇸→🇻🇪 Venezuela</button>
+        <button type="button" onclick="sendRemesaCorridor('AR')" class="belo-chip px-4 py-2.5">🇺🇸→🇦🇷 Argentina</button>
+        <button type="button" onclick="sendQuick('¿Cuánto dinero tengo disponible para mandar remesas?')" class="belo-chip px-4 py-2.5">Ver mi saldo</button>
+      </div>
+      <button type="button" onclick="simulateVoiceDictation('Quiero mandar 100 dólares desde Estados Unidos a mi familia en Colombia')" class="judge-only hidden text-belo-caption text-slate-500 underline">Probar voz (jueces)</button>
+    </div>
+
   </main>
 
-  <!-- Remesas rápidas: desde EE.UU. hacia LATAM -->
-  <div class="max-w-4xl w-full mx-auto px-3 sm:px-4 pb-2 shrink-0 space-y-2">
-    <p class="text-belo-sm text-slate-400 px-1">Desde <strong class="text-white">Estados Unidos</strong> hacia tu familia:</p>
-    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-      <button type="button" onclick="toggleVoiceRecognition()" class="belo-btn-primary shrink-0 px-5 py-3 text-belo-base flex items-center gap-2">
-        <i class="fa-solid fa-microphone"></i>
-        Hablar mi remesa
-      </button>
-    </div>
-    <div class="flex flex-wrap gap-2 text-belo-sm sm:text-belo-base">
-      <button type="button" onclick="sendRemesaCorridor('MX')" class="belo-chip px-4 py-2.5">🇺🇸→🇲🇽 México</button>
-      <button type="button" onclick="sendRemesaCorridor('CO')" class="belo-chip px-4 py-2.5">🇺🇸→🇨🇴 Colombia</button>
-      <button type="button" onclick="sendRemesaCorridor('VE')" class="belo-chip px-4 py-2.5">🇺🇸→🇻🇪 Venezuela</button>
-      <button type="button" onclick="sendRemesaCorridor('AR')" class="belo-chip px-4 py-2.5">🇺🇸→🇦🇷 Argentina</button>
-      <button type="button" onclick="sendRemesaCorridor('BR')" class="belo-chip px-4 py-2.5">🇺🇸→🇧🇷 Brasil (PIX)</button>
-      <button type="button" onclick="sendQuick('¿Cuánto dinero tengo disponible para mandar remesas?')" class="belo-chip px-4 py-2.5">Ver mi saldo</button>
-    </div>
-    <button type="button" onclick="simulateVoiceDictation('Quiero mandar 100 dólares desde Estados Unidos a mi familia en Colombia')" class="judge-only hidden text-belo-caption text-slate-500 underline">Probar voz (jueces)</button>
-  </div>
-
   <!-- Floating Voice Listening Banner -->
-  <div id="listeningBanner" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 glass border border-belo-green/50 bg-belo-surface/95 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 max-w-lg w-[90%] sm:w-auto">
+  <div id="listeningBanner" class="hidden fixed z-50 glass border border-belo-green/50 bg-belo-surface/95 px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 max-w-lg w-[calc(100%-1.5rem)] left-1/2 -translate-x-1/2 belo-float-above-input">
     <div class="flex items-center gap-2">
       <span class="w-3 h-3 rounded-full bg-belo-green-dim animate-ping"></span>
       <span class="text-belo-sm font-semibold text-belo-green-dim" id="listeningBannerText">🎙️ Escuchando... habla tu orden</span>
@@ -242,7 +268,7 @@
   </div>
 
   <!-- Floating Audio Player Bar -->
-  <div id="audioPlayerBanner" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 glass border border-belo-purple/50 bg-belo-surface/95 px-5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 max-w-lg w-[90%] sm:w-auto">
+  <div id="audioPlayerBanner" class="hidden fixed z-50 glass border border-belo-purple/50 bg-belo-surface/95 px-4 py-2 rounded-2xl shadow-2xl flex items-center gap-2 max-w-lg w-[calc(100%-1.5rem)] left-1/2 -translate-x-1/2 belo-float-above-input">
     <div class="flex items-center gap-2">
       <i class="fa-solid fa-volume-high text-belo-green-dim animate-pulse text-sm"></i>
       <span class="text-belo-sm font-medium text-slate-200" id="audioPlayerText">Reproduciendo voz soberana Sol AI...</span>
@@ -252,16 +278,17 @@
     </button>
   </div>
 
-  <!-- Chat Input & Voice Recognition -->
-  <footer class="p-3 sm:p-4 glass border-t border-white/10 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-    <form id="chatForm" onsubmit="handleSend(event)" class="max-w-4xl mx-auto flex gap-2">
-      <div class="relative flex-1">
+  <!-- Entrada de chat fija abajo (siempre visible en móvil) -->
+  <footer id="chatFooter" class="p-2 sm:p-4 glass border-t border-white/10 shrink-0 bg-belo-ink/95 backdrop-blur-md pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <form id="chatForm" onsubmit="handleSend(event)" class="max-w-4xl mx-auto flex gap-2 items-stretch">
+      <div class="relative flex-1 min-w-0">
         <input 
           type="text" 
           id="userInput" 
-          placeholder="Ejemplo: Quiero mandar 100 dólares a mi familia en México…" 
-          class="w-full bg-belo-surface border border-white/10 rounded-xl px-4 py-3.5 text-belo-base sm:text-belo-lg text-slate-100 placeholder-slate-400 focus:outline-none focus:border-belo-purple-soft transition pr-12"
+          placeholder="Manda tu remesa aquí…" 
+          class="w-full bg-belo-surface border border-white/10 rounded-xl px-3 sm:px-4 py-3 sm:py-3.5 text-belo-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-belo-purple-soft transition pr-11 text-base"
           autocomplete="off"
+          enterkeyhint="send"
         >
         <!-- Micrófono Voice-to-Remittance -->
         <button 
@@ -277,12 +304,14 @@
       <button 
         type="submit" 
         id="sendBtn"
-        class="belo-btn-primary px-5 sm:px-7 text-belo-sm sm:text-belo-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-        <span class="hidden xs:inline">Mandar</span>
-        <i class="fa-solid fa-paper-plane text-belo-sm"></i>
+        class="belo-btn-primary px-4 sm:px-7 text-belo-sm sm:text-belo-lg flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shrink-0 min-w-[3.25rem]"
+        aria-label="Mandar mensaje">
+        <span class="max-sm:sr-only sm:inline">Mandar</span>
+        <i class="fa-solid fa-paper-plane text-belo-base"></i>
       </button>
     </form>
   </footer>
+  </div><!-- /#appFrame -->
 
   <!-- Tipos de cambio (remesas desde EE.UU.) -->
   <div id="paridadesModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
@@ -464,6 +493,7 @@
     const micBtn = document.getElementById('micBtn');
     const micIcon = document.getElementById('micIcon');
     const walletUsdtText = document.getElementById('walletUsdtText');
+    const walletUsdtTextCompact = document.getElementById('walletUsdtTextCompact');
     const walletMxnText = document.getElementById('walletMxnText');
     const toastContainer = document.getElementById('toastContainer');
 
@@ -604,6 +634,31 @@
       }
     }
 
+    function toggleWalletStrip() {
+      const strip = document.getElementById('walletStrip');
+      const btn = document.getElementById('walletStripToggle');
+      const label = document.getElementById('walletToggleLabel');
+      if (!strip) return;
+      strip.classList.toggle('wallet-collapsed');
+      const collapsed = strip.classList.contains('wallet-collapsed');
+      strip.dataset.userExpanded = collapsed ? '' : '1';
+      if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      if (label) label.textContent = collapsed ? 'Ver detalle ▾' : 'Ocultar ▴';
+    }
+
+    function syncMobileChrome() {
+      const strip = document.getElementById('walletStrip');
+      if (!strip) return;
+      const isMobile = window.matchMedia('(max-width: 639px)').matches;
+      if (!isMobile) {
+        strip.classList.remove('wallet-collapsed');
+        return;
+      }
+      if (!strip.dataset.userExpanded) {
+        strip.classList.add('wallet-collapsed');
+      }
+    }
+
     /** Compat: prod antigua devolvía `{ wallet: { wallet: { balances }}}`. */
     function normalizeWalletApiPayload(raw) {
       if (!raw || typeof raw !== 'object') return null;
@@ -654,11 +709,20 @@
       if (livePill) livePill.classList.toggle('hidden', !live);
       if (tagEl) tagEl.textContent = w.tag ? w.tag : '';
 
+      const primaryFormatted = fmt.formatMoney
+        ? fmt.formatMoney(primary.amount, primary.code)
+        : `${primary.amount.toLocaleString('es-LA')} ${primary.code}`;
+
       if (walletUsdtText) {
-        walletUsdtText.innerText = fmt.formatMoney
-          ? fmt.formatMoney(primary.amount, primary.code)
-          : `${primary.amount.toLocaleString('es-LA')} ${primary.code}`;
+        walletUsdtText.innerText = primaryFormatted;
       }
+      if (walletUsdtTextCompact) {
+        walletUsdtTextCompact.textContent = primaryFormatted;
+      }
+      const compactPill = document.getElementById('walletLivePillCompact');
+      if (compactPill) compactPill.classList.toggle('hidden', !live);
+      const tagCompact = document.getElementById('walletTagCompact');
+      if (tagCompact) tagCompact.textContent = w.tag ? w.tag.replace('@', '') : '';
 
       let localVal = Number(balances[local.ccy] ?? 0);
       if (localVal === 0 && local.ccy !== primary.code && primary.code === 'USDT' && usdtVal > 0 && local.rate) {
@@ -841,11 +905,22 @@
     // Cargar Saldo de Billetera y Región al Iniciar
     window.addEventListener('DOMContentLoaded', () => {
       applyUIMode();
+      syncMobileChrome();
+      window.addEventListener('resize', syncMobileChrome);
       renderParidadesTable();
       updateRatesLiveBadge();
       loadWalletBalance();
       setUserRegion(detectUserRegion(), true);
+      requestAnimationFrame(() => scrollChatToEnd(false));
     });
+
+    function scrollChatToEnd(smooth = true) {
+      if (!chatContainer) return;
+      chatContainer.scrollTo({
+        top: chatContainer.scrollHeight,
+        behavior: smooth ? 'smooth' : 'auto'
+      });
+    }
 
     function showToast(message, type = 'info') {
       const toast = document.createElement('div');
