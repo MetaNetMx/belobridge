@@ -11,6 +11,7 @@ RAILWAY_TOKEN con permisos de escritura.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -61,7 +62,7 @@ def main() -> int:
         f"BELO_REFRESH_TOKEN={refresh}",
     ]
     print("Actualizando variables en Railway (redeploy automático)…")
-    r = subprocess.run(cmd, cwd=str(ROOT))
+    r = subprocess.run(cmd, cwd=str(ROOT), shell=os.name == "nt")
     if r.returncode != 0:
         print("Falló railway CLI. ¿Estás en el directorio vinculado al servicio belobridge?")
         return r.returncode
