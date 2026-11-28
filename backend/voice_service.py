@@ -10,6 +10,8 @@ import logging
 from pathlib import Path
 from typing import Dict, Any, Optional
 
+from security_utils import scrub_secrets
+
 logger = logging.getLogger("buildsol_voice")
 
 # Voice catalog mapped to Latin American remittance corridors
@@ -145,9 +147,10 @@ class BuildSolVoiceService:
                 "cached": False
             }
         except Exception as e:
-            logger.error(f"Error en BuildSol speech synthesis: {e}", exc_info=True)
+            safe_err = scrub_secrets(str(e))
+            logger.error(f"Error en BuildSol speech synthesis: {safe_err}")
             return {
                 "ok": False,
-                "error": str(e),
+                "error": "Error interno al procesar la síntesis de voz.",
                 "code": "SYNTHESIS_FAILED"
             }

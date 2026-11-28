@@ -22,12 +22,24 @@ from pydantic import BaseModel, Field
 from belo_client import BeloService
 from agent import BeloAgent
 from voice_service import BuildSolVoiceService, VOICE_MAP
+from security_utils import scrub_secrets, sanitize_dict
 
 app = FastAPI(
     title="BeloBridge API & MCP Agent Server",
-    description="Agente Autónomo y Motor de Remesas Transfronterizas con Dólares Digitales Belo (v2.1)",
-    version="2.1.0"
+    description="Agente Autónomo y Motor de Remesas Transfronterizas con Dólares Digitales Belo (v3.1)",
+    version="3.1.0"
 )
+
+# Middleware de Cabeceras de Seguridad HTTP (OWASP Hardening)
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(self), geolocation=()"
+    return response
 
 # CORS seguro
 app.add_middleware(
@@ -38,12 +50,17 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization", "X-Idempotency-Key"],
 )
 
-# Rate Limiter in-memory (Ventana deslizante por IP) -> 429 Too Many Requests
+# Rate Limiter in-memory (Ventana deslizante por IP, compatible con Cloudflare/Railway) -> 429 Too Many Requests
 _RATE_LOCK = threading.Lock()
 _RATE_BUCKETS: Dict[str, deque] = defaultdict(deque)
 
 def enforce_rate_limit(request: Request, limit: int = 40, window_sec: int = 60):
-    ip = request.client.host if request.client else "unknown"
+    forwarded = request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-for")
+    if forwarded:
+        ip = forwarded.split(",")[0].strip()
+    else:
+        ip = request.client.host if request.client else "unknown"
+
     key = f"{ip}:{request.url.path}"
     now = time.monotonic()
     with _RATE_LOCK:
@@ -59,7 +76,15 @@ def enforce_rate_limit(request: Request, limit: int = 40, window_sec: int = 60):
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
-    return JSONResponse(status_code=422, content={"error": "VALIDATION_ERROR", "detail": exc.errors()})
+    sanitized_errors = []
+    for err in exc.errors():
+        clean_err = {
+            "loc": err.get("loc"),
+            "msg": err.get("msg"),
+            "type": err.get("type")
+        }
+        sanitized_errors.append(clean_err)
+    return JSONResponse(status_code=422, content={"error": "VALIDATION_ERROR", "detail": sanitized_errors})
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -153,7 +178,7 @@ def confirm_transfer(req: TransferConfirmRequest, request: Request):
     )
     if not result.get("success"):
         status_code = result.get("statusCode", 400)
-        raise HTTPException(status_code=status_code, detail=result.get("error", result.get("message")))
+        raise HTTPException(status_code=status_code, detail=scrub_secrets(result.get("error", result.get("message"))))
     return result
 
 @app.post("/api/voice/speak")
@@ -167,7 +192,7 @@ def voice_speak(req: VoiceSynthesisRequest, request: Request):
     )
     if not res.get("ok"):
         status = 503 if res.get("code") == "NO_API_KEY" else 400
-        raise HTTPException(status_code=status, detail=res.get("error", "Error en síntesis de voz"))
+        raise HTTPException(status_code=status, detail=scrub_secrets(res.get("error", "Error en síntesis de voz")))
     return res
 
 @app.get("/api/voice/status")

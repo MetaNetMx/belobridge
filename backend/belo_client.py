@@ -22,6 +22,8 @@ import json
 import time
 import requests
 
+from security_utils import scrub_secrets
+
 
 def _d(val: Any) -> Decimal:
     return Decimal(str(val))
@@ -42,7 +44,7 @@ def _q6(val: Decimal) -> Decimal:
 class BeloOAuthManager:
     """Administrador de tokens OAuth 2.0 con refresco atómico proactivo contra Bifrost."""
     _TOKEN_LOCK = threading.Lock()
-    CLIENT_ID = "dyn_4NqNcBtTXclITNI2Uxp8RJJO"
+    CLIENT_ID = os.environ.get("BELO_CLIENT_ID", "dyn_4NqNcBtTXclITNI2Uxp8RJJO")
     TOKEN_ENDPOINT = "https://bifrost.belo.app/oauth/token"
     TOKEN_PATHS = [
         Path(os.environ.get("USERPROFILE", r"C:\Users\Administrator")) / ".gemini" / "belo_token.json",
@@ -168,7 +170,7 @@ class BeloMCPConnector:
             if r.status_code == 401:
                 return {"ok": False, "error": "Token de Belo expirado o no autorizado", "code": "UNAUTHENTICATED"}
             if not r.ok:
-                return {"ok": False, "error": f"Error HTTP {r.status_code}: {r.text}", "code": "HTTP_ERROR"}
+                return {"ok": False, "error": f"Error en servidor Belo (HTTP {r.status_code})", "code": "HTTP_ERROR"}
 
             # Parsear SSE
             for line in r.text.splitlines():
@@ -176,20 +178,22 @@ class BeloMCPConnector:
                     resp_json = json.loads(line[6:])
                     res = resp_json.get("result", {})
                     if resp_json.get("error"):
-                        return {"ok": False, "error": resp_json["error"].get("message"), "code": "RPC_ERROR"}
+                        clean_rpc_err = scrub_secrets(resp_json["error"].get("message", "RPC Error"))
+                        return {"ok": False, "error": clean_rpc_err, "code": "RPC_ERROR"}
                     if res.get("isError"):
                         err_text = ""
                         for c in res.get("content", []):
                             if c.get("type") == "text":
                                 err_text += c.get("text", "")
-                        return {"ok": False, "error": err_text, "code": "TOOL_ERROR"}
+                        return {"ok": False, "error": scrub_secrets(err_text), "code": "TOOL_ERROR"}
                     return {"ok": True, "result": res}
 
             return {"ok": True, "result": r.json().get("result", {})}
         except requests.exceptions.Timeout:
             return {"ok": False, "error": "Timeout conectando con el servidor MCP de Belo", "code": "TIMEOUT"}
         except Exception as e:
-            return {"ok": False, "error": str(e), "code": "NETWORK_ERROR"}
+            safe_err = scrub_secrets(str(e))
+            return {"ok": False, "error": "Error de comunicación con el servidor MCP de Belo.", "code": "NETWORK_ERROR"}
 
     @classmethod
     def get_balances(cls) -> Dict[str, Any]:
@@ -340,7 +344,7 @@ class BeloService:
         return {
             "connected": False,
             "mode": "DIGITAL_TWIN_CIRCUIT_BREAKER",
-            "reason": bal_res.get("error", "Desconectado")
+            "reason": scrub_secrets(bal_res.get("error", "Desconectado"))
         }
 
     @classmethod
