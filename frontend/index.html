@@ -96,7 +96,7 @@
         <div class="flex items-center gap-2">
           <h1 class="font-bold text-base sm:text-lg tracking-tight">BeloBridge</h1>
           <span class="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            Sponsor: Belo · 30X
+            Sponsors: Belo · Sol AI (BuildSol)
           </span>
         </div>
         <p class="text-[11px] sm:text-xs text-slate-400">Banca Agéntica Transfronteriza · Human-in-the-Loop & Anti-Devaluación</p>
@@ -313,6 +313,36 @@
         </div>
       </div>
 
+      <!-- Sección Sponsor de Voz: Sol AI / BuildSol -->
+      <div class="p-3 bg-gradient-to-r from-teal-950/30 via-emerald-950/20 to-purple-950/30 rounded-xl border border-emerald-500/20 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <strong class="text-white">🎙️ Infraestructura de Voz Soberana: BuildSol AI (Sol AI Plus)</strong>
+          </div>
+          <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30 font-semibold">SDK Activo</span>
+        </div>
+        <p class="text-[11px] text-slate-300">Sintetizador TTS de baja latencia con acentos nativos regionales para inclusión financiera ("a prueba de abuelas"):</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono">
+          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
+            <span class="text-slate-400 block">🇲🇽 México</span>
+            <span class="text-emerald-300 font-bold">MXN · Femenina</span>
+          </div>
+          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
+            <span class="text-slate-400 block">🇨🇴 Colombia</span>
+            <span class="text-emerald-300 font-bold">COP · Femenina</span>
+          </div>
+          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
+            <span class="text-slate-400 block">🇦🇷 Argentina</span>
+            <span class="text-emerald-300 font-bold">ARS · Femenina</span>
+          </div>
+          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
+            <span class="text-slate-400 block">🇧🇷 Brasil / Latam</span>
+            <span class="text-emerald-300 font-bold">BRL · PIX Rail</span>
+          </div>
+        </div>
+      </div>
+
       <div class="p-3 bg-purple-950/20 rounded-xl border border-purple-500/20 text-[11px] text-slate-300">
         <p class="font-semibold text-purple-300 mb-1">⚡ Modo Híbrido Resiliente:</p>
         <p>BeloBridge opera contra la API de Belo en tiempo real. En caso de microcortes de red o latencia durante pitches, el Sticky Circuit Breaker preserva la experiencia sin bloquear transacciones.</p>
@@ -337,6 +367,10 @@
     const conversationHistory = [];
     let activeRecognition = null;
     let isListening = false;
+    let wasLastTurnVoice = false;
+    let msgCounter = 0;
+    let lastAgentMsgId = 0;
+    let currentAudio = null;
 
     // Cargar Saldo de Billetera al Iniciar
     window.addEventListener('DOMContentLoaded', () => {
@@ -439,6 +473,7 @@
         recognition.onresult = (event) => {
           const transcript = event.results[0][0].transcript;
           userInput.value = transcript;
+          wasLastTurnVoice = true;
           showToast(`Dictado reconocido: "${transcript}"`, 'success');
           handleSend(new Event('submit'));
         };
@@ -501,6 +536,13 @@
         }
         
         appendAgentResponse(data);
+
+        // Si el usuario dictó por micrófono, reproducir voz automáticamente con Sol AI
+        if (wasLastTurnVoice && data.reply) {
+          wasLastTurnVoice = false;
+          const targetCurrency = data.quote?.destination?.currency || 'MX';
+          playVoiceSpeech('voiceBtn_' + lastAgentMsgId, data.reply, targetCurrency);
+        }
       } catch (err) {
         removeLoadingIndicator(loadingId);
         appendErrorMessage(err.message || 'Error de conexión con el agente. Por favor intenta de nuevo.');
@@ -556,6 +598,12 @@
     }
 
     function appendAgentResponse(data) {
+      msgCounter++;
+      lastAgentMsgId = msgCounter;
+      const voiceBtnId = 'voiceBtn_' + msgCounter;
+      const targetCurrency = data.quote?.destination?.currency || 'MX';
+      const cleanReplyText = data.reply || '';
+
       const div = document.createElement('div');
       div.className = 'flex gap-2.5 sm:gap-3 max-w-2xl';
 
@@ -715,6 +763,20 @@
         <div class="glass p-4 sm:p-5 rounded-2xl rounded-tl-none text-xs sm:text-sm text-slate-200 space-y-2 leading-relaxed">
           <div>${formatMarkdown(data.reply || '')}</div>
           ${cardHtml}
+          <div class="flex items-center justify-between pt-2 border-t border-white/5 mt-2">
+            <button 
+              id="${voiceBtnId}"
+              onclick="playVoiceSpeech('${voiceBtnId}', this.dataset.text, '${targetCurrency}')"
+              data-text="${escapeHtml(cleanReplyText)}"
+              class="text-[11px] text-purple-300 hover:text-white bg-purple-500/10 hover:bg-purple-500/20 px-2.5 py-1 rounded-lg border border-purple-500/20 transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-volume-high text-emerald-400"></i>
+              <span>Escuchar con Voz Sol AI</span>
+            </button>
+            <span class="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
+              <i class="fa-solid fa-microphone-lines text-emerald-400 text-[10px]"></i>
+              <span>Sol AI Voice</span>
+            </span>
+          </div>
         </div>
       `;
       chatContainer.appendChild(div);
@@ -793,6 +855,76 @@
         btn.disabled = false;
         btn.className = 'w-full bg-rose-600/30 border border-rose-500/40 text-rose-200 py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2';
         btn.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>Reintentar: ${escapeHtml(err.message)}</span>`;
+      }
+    }
+
+    async function playVoiceSpeech(btnId, rawText, countryOrCurrency = 'MX') {
+      const btn = document.getElementById(btnId);
+      if (currentAudio && !currentAudio.paused) {
+        currentAudio.pause();
+        currentAudio = null;
+        if (btn) {
+          btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i> <span>Escuchar con Voz Sol AI</span>';
+        }
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin text-emerald-400"></i> <span>Sintetizando voz Sol AI...</span>';
+      }
+
+      try {
+        const res = await fetch('/api/voice/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: rawText,
+            countryOrCurrency: countryOrCurrency || 'MX',
+            speed: 1.0
+          })
+        });
+
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.detail || 'Error al generar voz');
+        }
+
+        const data = await res.json();
+        if (!data.audioBase64) {
+          throw new Error('No se recibió audio');
+        }
+
+        const audio = new Audio('data:audio/mpeg;base64,' + data.audioBase64);
+        currentAudio = audio;
+
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-emerald-400 animate-pulse"></i> <span>Reproduciendo (${escapeHtml(data.voiceName || 'Sol AI')})...</span>`;
+        }
+
+        audio.onended = () => {
+          currentAudio = null;
+          if (btn) {
+            btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i> <span>Escuchar de nuevo (Sol AI)</span>';
+          }
+        };
+
+        audio.onerror = () => {
+          currentAudio = null;
+          if (btn) {
+            btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i> <span>Escuchar con Voz Sol AI</span>';
+          }
+        };
+
+        await audio.play();
+      } catch (err) {
+        console.error('Error in playVoiceSpeech:', err);
+        showToast('No se pudo reproducir el audio: ' + err.message, 'error');
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i> <span>Escuchar con Voz Sol AI</span>';
+        }
       }
     }
 

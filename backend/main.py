@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from belo_client import BeloService
 from agent import BeloAgent
+from voice_service import BuildSolVoiceService, VOICE_MAP
 
 app = FastAPI(
     title="BeloBridge API & MCP Agent Server",
@@ -77,16 +78,29 @@ class TransferConfirmRequest(BaseModel):
     idempotencyKey: Optional[str] = Field(default=None, max_length=64)
     otpCode: Optional[str] = Field(default=None, max_length=16)
 
+class VoiceSynthesisRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=1000)
+    countryOrCurrency: Optional[str] = Field(default="MX", max_length=10)
+    speed: Optional[float] = Field(default=1.0, ge=0.5, le=2.0)
+
 @app.get("/api/health")
 def health():
     return {
         "status": "ok",
         "service": "BeloBridge Agent",
-        "version": "3.0.0",
-        "architecture": "Hybrid MCP Core (Belo B2B + Bifrost OAuth + Digital Twin Resilience)",
-        "sponsor": "Belo (Retos: Plata sin Fronteras & Banca Agéntica)",
+        "version": "3.1.0",
+        "architecture": "Hybrid MCP Core (Belo B2B + Bifrost OAuth) + BuildSol Sovereign Voice AI",
+        "sponsors": {
+            "banking": "Belo (Retos: Plata sin Fronteras & Banca Agéntica)",
+            "voiceAI": "BuildSol / Sol AI (Voz Soberana Latinoamericana)"
+        },
         "team": "PasoCero",
-        "mcp": BeloService.get_mcp_health()
+        "mcp": BeloService.get_mcp_health(),
+        "voice": {
+            "provider": "Sol AI (BuildSol)",
+            "connected": bool(BuildSolVoiceService.get_api_key()),
+            "voicesAvailable": len(VOICE_MAP)
+        }
     }
 
 @app.get("/api/mcp-status")
@@ -142,6 +156,31 @@ def confirm_transfer(req: TransferConfirmRequest, request: Request):
         raise HTTPException(status_code=status_code, detail=result.get("error", result.get("message")))
     return result
 
+@app.post("/api/voice/speak")
+def voice_speak(req: VoiceSynthesisRequest, request: Request):
+    """Sintetiza audio con acento regional usando la IA soberana de BuildSol."""
+    enforce_rate_limit(request, limit=30, window_sec=60)
+    res = BuildSolVoiceService.synthesize_speech(
+        text=req.text,
+        country_or_currency=req.countryOrCurrency,
+        speed=req.speed or 1.0,
+    )
+    if not res.get("ok"):
+        status = 503 if res.get("code") == "NO_API_KEY" else 400
+        raise HTTPException(status_code=status, detail=res.get("error", "Error en síntesis de voz"))
+    return res
+
+@app.get("/api/voice/status")
+def voice_status():
+    """Estado y catálogo de voces regionales de BuildSol."""
+    has_key = bool(BuildSolVoiceService.get_api_key())
+    return {
+        "status": "ok",
+        "provider": "Sol AI / BuildSol",
+        "connected": has_key,
+        "supportedVoices": VOICE_MAP
+    }
+
 # ============================================================================
 # ENDPOINT MCP NATIVO CONFORME A JSON-RPC 2.0 (POST /mcp)
 # ============================================================================
@@ -187,6 +226,20 @@ MCP_TOOLS_SPEC = [
                 "humanConfirmed": {"type": "boolean", "description": "Debe ser confirmado por el usuario humano."},
             },
             "required": ["approval_token", "humanConfirmed"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "buildsol_speak",
+        "description": "Sintetiza voz soberana latinoamericana con acentos regionales auténticos mediante BuildSol AI (Sol AI Plus).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string", "description": "Texto en español a convertir a voz natural."},
+                "country_or_currency": {"type": "string", "description": "Código de país o moneda (MX, CO, AR, VE, COP, MXN, ARS)", "default": "MX"},
+                "speed": {"type": "number", "description": "Velocidad de reproducción (0.5 - 2.0)", "default": 1.0}
+            },
+            "required": ["text"],
             "additionalProperties": False,
         },
     },
@@ -243,6 +296,15 @@ def mcp_jsonrpc(payload: Dict[str, Any], request: Request):
                 return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": "Missing parameter: approval_token"}}
             res = BeloService.execute_transfer(args["approval_token"], recipient_tag=args.get("recipient_tag"))
             is_err = not res.get("success", False)
+        elif name == "buildsol_speak":
+            if "text" not in args:
+                return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": "Missing required parameter: text"}}
+            res = BuildSolVoiceService.synthesize_speech(
+                text=args["text"],
+                country_or_currency=args.get("country_or_currency", "MX"),
+                speed=float(args.get("speed", 1.0))
+            )
+            is_err = not res.get("ok", False)
         else:
             return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Tool not found: {name}"}}
 

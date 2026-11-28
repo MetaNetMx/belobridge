@@ -1,0 +1,153 @@
+"""
+BuildSol (Sol AI) Voice Service for BeloBridge
+Latin American sovereign voice synthesis with localized regional accents.
+"""
+import os
+import re
+import base64
+import json
+import logging
+from pathlib import Path
+from typing import Dict, Any, Optional
+
+logger = logging.getLogger("buildsol_voice")
+
+# Voice catalog mapped to Latin American remittance corridors
+VOICE_MAP = {
+    "MX": {"id": "v_388px7oworq2gt", "name": "México (Femenina Joven)", "country": "México"},
+    "MXN": {"id": "v_388px7oworq2gt", "name": "México (Femenina Joven)", "country": "México"},
+    "CO": {"id": "v_aaasbr3650tioh", "name": "Colombia (Femenina Joven)", "country": "Colombia"},
+    "COP": {"id": "v_aaasbr3650tioh", "name": "Colombia (Femenina Joven)", "country": "Colombia"},
+    "AR": {"id": "v_dkzut3dth2ll4c", "name": "Argentina (Femenina Joven)", "country": "Argentina"},
+    "ARS": {"id": "v_dkzut3dth2ll4c", "name": "Argentina (Femenina Joven)", "country": "Argentina"},
+    "VE": {"id": "v_zfm9s109d6naqd", "name": "Venezuela (Femenina Joven)", "country": "Venezuela"},
+    "PE": {"id": "v_pckmx71rc38qog", "name": "Perú (Femenina Joven)", "country": "Perú"},
+    "BRL": {"id": "v_388px7oworq2gt", "name": "América Latina (Regional)", "country": "Brasil (PIX)"},
+    "USD": {"id": "v_388px7oworq2gt", "name": "Dólares Digitales (Latam)", "country": "Internacional"},
+    "USDT": {"id": "v_388px7oworq2gt", "name": "Dólares Digitales (Latam)", "country": "Internacional"},
+    "DEFAULT": {"id": "v_388px7oworq2gt", "name": "México (Femenina Joven)", "country": "América Latina"},
+}
+
+class BuildSolVoiceService:
+    _CACHE: Dict[str, str] = {}
+    KEY_PATHS = [
+        Path(__file__).resolve().parent / "buildsol_key.json",
+        Path(__file__).resolve().parent.parent / "buildsol_key.json",
+    ]
+
+    @classmethod
+    def get_api_key(cls) -> Optional[str]:
+        # 1. Environment variable
+        env_key = os.environ.get("SOL_API_KEY")
+        if env_key and env_key.strip():
+            return env_key.strip()
+
+        # 2. Local config file
+        for p in cls.KEY_PATHS:
+            if p.exists():
+                try:
+                    with open(p, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                    k = data.get("api_key")
+                    if k:
+                        return k.strip()
+                except Exception:
+                    pass
+        return None
+
+    @classmethod
+    def clean_text_for_speech(cls, text: str) -> str:
+        """Remueve markdown, asteriscos, corchetes, links y emojis para dicción limpia."""
+        if not text:
+            return ""
+        # Reemplazar tags como @odramathison por Odra Mathison
+        t = re.sub(r"@([a-zA-Z0-9_-]+)", r"\1", text)
+        # Quitar negritas e itálicas
+        t = re.sub(r"\*\*([^*]+)\*\*", r"\1", t)
+        t = re.sub(r"\*([^*]+)\*", r"\1", t)
+        t = re.sub(r"`([^`]+)`", r"\1", t)
+        # Quitar links markdown
+        t = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", t)
+        # Quitar viñetas y títulos
+        t = re.sub(r"^[#\-\*]\s*", "", t, flags=re.MULTILINE)
+        # Limpiar emojis comunes y caracteres decorativos
+        t = re.sub(r"[\U00010000-\U0010ffff]", "", t)
+        t = re.sub(r"\s+", " ", t).strip()
+        # Limitar longitud para síntesis ágil (máximo 450 caracteres por turno)
+        if len(t) > 450:
+            t = t[:447] + "..."
+        return t
+
+    @classmethod
+    def get_voice_for_country_or_currency(cls, code: Optional[str] = None) -> Dict[str, str]:
+        if not code:
+            return VOICE_MAP["DEFAULT"]
+        norm = code.strip().upper()
+        return VOICE_MAP.get(norm, VOICE_MAP["DEFAULT"])
+
+    @classmethod
+    def synthesize_speech(
+        cls,
+        text: str,
+        country_or_currency: Optional[str] = "MX",
+        speed: float = 1.0,
+    ) -> Dict[str, Any]:
+        """Sintetiza texto a voz usando el SDK oficial de Sol AI / BuildSol."""
+        api_key = cls.get_api_key()
+        if not api_key:
+            return {
+                "ok": False,
+                "error": "No se encontró SOL_API_KEY configurada.",
+                "code": "NO_API_KEY"
+            }
+
+        clean_text = cls.clean_text_for_speech(text)
+        if not clean_text:
+            return {
+                "ok": False,
+                "error": "El texto proporcionado está vacío.",
+                "code": "EMPTY_TEXT"
+            }
+
+        voice_info = cls.get_voice_for_country_or_currency(country_or_currency)
+        voice_id = voice_info["id"]
+
+        cache_key = f"{voice_id}:{clean_text}"
+        if cache_key in cls._CACHE:
+            return {
+                "ok": True,
+                "audioBase64": cls._CACHE[cache_key],
+                "format": "audio/mpeg",
+                "voiceId": voice_id,
+                "voiceName": voice_info["name"],
+                "country": voice_info["country"],
+                "cached": True
+            }
+
+        try:
+            import buildsol
+            os.environ["SOL_API_KEY"] = api_key
+            sol = buildsol.Sol()
+            audio = sol.speech.create(text=clean_text, voice_id=voice_id, speed=speed)
+            
+            b64_audio = base64.b64encode(audio.content).decode("utf-8")
+            if len(cls._CACHE) < 50:
+                cls._CACHE[cache_key] = b64_audio
+
+            return {
+                "ok": True,
+                "audioBase64": b64_audio,
+                "format": "audio/mpeg",
+                "voiceId": voice_id,
+                "voiceName": voice_info["name"],
+                "country": voice_info["country"],
+                "characters": len(clean_text),
+                "cached": False
+            }
+        except Exception as e:
+            logger.error(f"Error en BuildSol speech synthesis: {e}", exc_info=True)
+            return {
+                "ok": False,
+                "error": str(e),
+                "code": "SYNTHESIS_FAILED"
+            }

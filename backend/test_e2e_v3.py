@@ -109,6 +109,28 @@ def run_tests():
         print(f"   PIX Quote: {pix_resp['quote']['destination']['amount']} {pix_resp['quote']['destination']['currency']}")
     print("   [PASS] Brazil PIX remittance flow verified.")
 
+    # 7. Test BuildSol Sovereign Voice AI
+    print("\n7. Testing BuildSol (Sol AI) Voice Synthesis ...")
+    res = client.get("/api/voice/status")
+    assert res.status_code == 200, f"Voice status failed: {res.text}"
+    v_status = res.json()
+    assert v_status.get("connected") is True, "Expected BuildSol connected=True"
+    print(f"   Voice Provider: {v_status.get('provider')}, Connected: {v_status.get('connected')}")
+
+    voice_payload = {
+        "text": "Hola, tu remesa hacia Colombia por BeloTag fue aprobada sin comisión.",
+        "countryOrCurrency": "CO",
+        "speed": 1.0
+    }
+    res = client.post("/api/voice/speak", json=voice_payload)
+    assert res.status_code == 200, f"Voice speak failed: {res.text}"
+    v_resp = res.json()
+    assert v_resp.get("ok") is True, "Expected ok=True in voice response"
+    assert len(v_resp.get("audioBase64", "")) > 1000, "Expected non-empty base64 audio"
+    print(f"   Voice Used: {v_resp.get('voiceName')}")
+    print(f"   Audio Generated: {len(v_resp.get('audioBase64'))} base64 chars")
+    print("   [PASS] BuildSol Latin American voice synthesis verified.")
+
     print("\n" + "=" * 60)
     print("🎉 ALL END-TO-END VERIFICATION CHECKS PASSED WITH FLYING COLORS!")
     print("=" * 60)
