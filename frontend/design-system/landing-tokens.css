@@ -1,0 +1,48 @@
+/**
+ * Belo Light Trust — landing (Persuade)
+ * Marca Belo: purple solo en logo. Un acento (verde confianza) para CTAs y cifras.
+ */
+:root {
+  --lt-bg: #f8fafc;
+  --lt-surface: #ffffff;
+  --lt-ink: #0f172a;
+  --lt-ink-secondary: #475569;
+  --lt-ink-muted: #64748b;
+  --lt-border: #e2e8f0;
+  --lt-border-strong: #cbd5e1;
+
+  --lt-accent: #00b884;
+  --lt-accent-hover: #009e72;
+  --lt-accent-soft: rgba(0, 184, 132, 0.1);
+  --lt-accent-border: rgba(0, 184, 132, 0.28);
+
+  --lt-brand: #6b00f9;
+  --lt-navy: #0d1e44;
+  --lt-danger: #dc2626;
+
+  --lt-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --lt-radius-sm: 8px;
+  --lt-radius-md: 12px;
+  --lt-radius-lg: 16px;
+
+  --lt-space-1: 4px;
+  --lt-space-2: 8px;
+  --lt-space-3: 16px;
+  --lt-space-4: 24px;
+  --lt-space-5: 40px;
+  --lt-space-6: 64px;
+
+  --lt-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px rgb(15 23 42 / 0.04);
+  --lt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lt-duration: 280ms;
+}
+
+::selection {
+  background: var(--lt-accent-soft);
+  color: var(--lt-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--lt-accent);
+  outline-offset: 2px;
+}

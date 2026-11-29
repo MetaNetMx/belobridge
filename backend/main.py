@@ -631,19 +631,39 @@ frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_dir.exists():
     app.mount("/static", StaticFiles(directory=str(frontend_dir)), name="static")
 
-@app.get("/")
-def read_index():
-    index_file = frontend_dir / "index.html"
-    if index_file.exists():
+def _no_cache_html(path: Path):
+    if path.exists():
         return FileResponse(
-            str(index_file),
+            str(path),
             headers={
                 "Cache-Control": "no-cache, no-store, must-revalidate",
                 "Pragma": "no-cache",
-                "Expires": "0"
-            }
+                "Expires": "0",
+            },
         )
+    return None
+
+
+@app.get("/")
+def read_index():
+    """Landing marketing (Belo Light Trust)."""
+    page = _no_cache_html(frontend_dir / "index.html")
+    if page:
+        return page
     return {"message": "BeloBridge backend running. Frontend index.html not found."}
+
+
+@app.get("/app")
+def read_app():
+    """Agente / chat (UI operativa)."""
+    page = _no_cache_html(frontend_dir / "app.html")
+    if page:
+        return page
+    # Fallback al index legacy si app.html aún no existe
+    page = _no_cache_html(frontend_dir / "index.html")
+    if page:
+        return page
+    return {"message": "BeloBridge app UI not found."}
 
 if __name__ == "__main__":
     import uvicorn

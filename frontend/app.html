@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>BeloBridge · Agente Autónomo de Remesas y Pagos Transfronterizos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/design-system/tokens.css">
+  <link rel="stylesheet" href="/static/design-system/components.css">
+  <link rel="stylesheet" href="/static/design-system/typography.css">
+  <link rel="stylesheet" href="/static/design-system/device.css">
+  <script src="/static/device-layout.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'Cascadia Code', 'monospace']
+          },
+          colors: {
+            belo: {
+              purple: '#6B00F9',
+              'purple-hover': '#5A00D4',
+              'purple-soft': '#C4A8FF',
+              'purple-text': '#E8D5FF',
+              navy: '#0D1E44',
+              ink: '#0A0E1A',
+              surface: '#121A2E',
+              elevated: '#161B2E',
+              green: '#00FFB2',
+              'green-dim': '#00DF8F',
+              cyan: '#0070F3'
+            }
+          },
+          fontSize: {
+            'belo-caption': ['0.8125rem', { lineHeight: '1.5' }],
+            'belo-sm': ['0.9375rem', { lineHeight: '1.55' }],
+            'belo-base': ['1.0625rem', { lineHeight: '1.65' }],
+            'belo-lg': ['1.1875rem', { lineHeight: '1.55' }],
+            'belo-xl': ['1.375rem', { lineHeight: '1.3' }],
+            'belo-2xl': ['1.625rem', { lineHeight: '1.25' }]
+          },
+          borderRadius: {
+            belo: '1.25rem'
+          },
+          boxShadow: {
+            'belo-purple': '0 0 25px -5px rgba(107, 0, 249, 0.4)',
+            'belo-green': '0 0 25px -5px rgba(0, 255, 178, 0.35)'
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="icon" href="/static/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .glass {
+      background: var(--belo-glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--belo-border-subtle);
+    }
+    .glow-purple { box-shadow: var(--belo-shadow-purple); }
+    .glow-green { box-shadow: var(--belo-shadow-green); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pulse-ring { animation: belo-pulse-ring 2s var(--belo-ease, ease) infinite; }
+    /* Móvil: chat visible (flex min-h-0) + saldo colapsable */
+    #appFrame { flex: 1 1 0%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .belo-float-above-input {
+      bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+    }
+    @media (min-width: 640px) {
+      .belo-float-above-input { bottom: 5.5rem; }
+    }
+  </style>
+</head>
+<body class="belo-app bg-belo-ink text-slate-100 flex flex-col h-[100dvh] max-h-[100dvh] overscroll-y-contain overflow-hidden font-sans">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-[calc(100%-2rem)]"></div>
+
+  <div id="appFrame">
+  <!-- Saldo (colapsable en móvil para dejar sitio al chat) -->
+  <div id="walletStrip" class="wallet-collapsed shrink-0 px-3 sm:px-6 py-2 sm:py-3.5 border-b border-belo-green/20 bg-belo-surface/95 sm:bg-gradient-to-b sm:from-belo-surface sm:to-belo-ink">
+    <button type="button" id="walletStripToggle" class="belo-device-mobile-only w-full items-center justify-between gap-2 text-left py-1" onclick="toggleWalletStrip()" aria-expanded="false" aria-controls="walletStripBody">
+      <span class="flex items-center gap-2 min-w-0 flex-1">
+        <span id="walletLivePillCompact" class="hidden text-belo-caption px-1.5 py-0.5 rounded-full border border-belo-green/40 text-belo-green-dim font-semibold shrink-0">En vivo</span>
+        <span class="font-bold text-white text-belo-lg truncate" id="walletUsdtTextCompact">Saldo…</span>
+        <span id="walletTagCompact" class="text-belo-caption text-slate-500 truncate shrink-0"></span>
+      </span>
+      <span class="text-belo-caption text-belo-purple-text font-semibold shrink-0" id="walletToggleLabel">Ver detalle ▾</span>
+    </button>
+    <div id="walletStripBody" class="wallet-strip-details max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3 mt-0 sm:mt-0">
+      <div class="tabular-nums min-w-0 flex-1 max-sm:mt-2 sm:mt-0">
+        <div class="flex flex-wrap items-center gap-2 mb-1 max-sm:hidden sm:flex">
+          <span id="walletLivePill" class="hidden text-belo-caption px-2 py-0.5 rounded-full border border-belo-green/40 bg-belo-green/10 text-belo-green-dim font-semibold inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-belo-green-dim pulse-ring shrink-0" aria-hidden="true"></span>
+            En tiempo real
+          </span>
+          <span id="walletTag" class="text-belo-caption text-slate-500 truncate"></span>
+        </div>
+        <p class="text-belo-caption text-slate-400" id="walletPrimaryLabel">Tu saldo en Belo</p>
+        <p class="font-bold text-white text-belo-xl sm:text-3xl tracking-tight" id="walletUsdtText">Cargando…</p>
+        <p class="text-belo-sm text-slate-400 mt-1 max-sm:text-belo-caption" id="walletSecondaryLine">
+          <span id="walletLocalLabel">En tu moneda local</span>:
+          <span class="text-belo-green-dim font-semibold" id="walletMxnText">—</span>
+        </p>
+        <div id="walletExtraBalances" class="flex flex-wrap gap-1.5 mt-2 empty:hidden max-sm:max-h-16 overflow-y-auto" aria-label="Otros saldos"></div>
+        <p class="text-belo-caption text-slate-600 mt-1.5 max-sm:hidden sm:block" id="walletUpdatedAt" aria-live="polite"></p>
+      </div>
+      <button type="button" onclick="loadWalletBalance(true)" class="shrink-0 belo-btn-secondary px-3 py-2 text-belo-sm self-start max-sm:w-full max-sm:justify-center" title="Actualizar saldo desde Belo">
+        <i class="fa-solid fa-rotate"></i><span class="ml-1">Actualizar</span>
+      </button>
+    </div>
+    <p class="wallet-strip-hint max-w-4xl mx-auto text-belo-caption text-slate-500 mt-2 sm:mt-3 max-sm:hidden sm:block" id="walletModeHint">Consultando conexión con Belo…</p>
+  </div>
+
+  <!-- Barra de confianza (solo escritorio; en móvil el chat va primero) -->
+  <div class="belo-device-desktop-only bg-gradient-to-r from-belo-purple/20 via-belo-surface to-belo-green/10 border-b border-white/5 px-3 sm:px-5 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-3 min-w-0">
+      <span class="belo-badge-live text-belo-caption sm:text-belo-sm truncate max-w-[9.5rem] sm:max-w-none">0% comisión</span>
+      <span id="ratesLiveBadge" class="text-belo-caption px-2 py-0.5 rounded-full border border-white/10 text-slate-400 truncate max-w-[8rem] sm:max-w-none">Cargando…</span>
+    </div>
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleModal('paridadesModal')" class="text-belo-caption sm:text-belo-base text-belo-purple-text hover:text-white font-semibold flex items-center gap-1">
+        <i class="fa-solid fa-coins text-belo-green-dim"></i>
+        <span class="hidden sm:inline">Tipos de cambio</span><span class="sm:hidden">Cambio</span>
+      </button>
+      <button type="button" onclick="toggleModal('rulesModal')" class="text-belo-caption sm:text-belo-sm text-slate-400 hover:text-white p-1.5" aria-label="Ayuda">
+        <i class="fa-solid fa-circle-question text-belo-purple-soft"></i>
+      </button>
+      <button type="button" onclick="toggleModal('mcpModal')" class="judge-only hidden text-belo-sm text-belo-green-dim font-semibold flex items-center gap-1">
+        <i class="fa-solid fa-microchip"></i> Inspector MCP
+      </button>
+    </div>
+  </div>
+
+  <!-- Header compacto en móvil -->
+  <header class="belo-device-desktop-only glass px-3 sm:px-6 py-2 sm:py-4 flex items-center justify-between gap-2 border-b border-white/10 shrink-0">
+    <div class="flex items-center gap-2 min-w-0 flex-1">
+      <a href="/" class="shrink-0" title="Volver a la landing">
+        <img src="/static/assets/belobridge-mark.svg" width="40" height="40" alt="BeloBridge" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl shadow-belo-purple" />
+      </a>
+      <div class="min-w-0">
+        <h1 class="text-belo-lg sm:text-belo-2xl text-white tracking-tight font-bold truncate">BeloBridge</h1>
+        <p class="hidden sm:block text-belo-sm text-slate-300 font-medium">Remesas con voz · Tú autorizas</p>
+      </div>
+      <span class="belo-badge-live hidden md:inline-flex text-belo-caption shrink-0">
+        Belo · Sol AI
+      </span>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-3 text-belo-sm shrink-0">
+      <!-- Selector Regional de Voz Soberana -->
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-belo-purple/10 border border-belo-purple/30 text-belo-sm shadow-sm">
+        <i class="fa-solid fa-earth-americas text-belo-green-dim text-belo-sm"></i>
+        <label for="userRegionSelect" class="text-belo-caption text-belo-purple-text hidden md:inline font-medium">Acento:</label>
+        <select id="userRegionSelect" onchange="setUserRegion(this.value)" class="bg-transparent text-slate-200 text-belo-sm font-semibold focus:outline-none cursor-pointer">
+          <option value="MX" class="bg-belo-elevated text-slate-200">🇲🇽 México</option>
+          <option value="AR" class="bg-belo-elevated text-slate-200">🇦🇷 Argentina</option>
+          <option value="CO" class="bg-belo-elevated text-slate-200">🇨🇴 Colombia</option>
+          <option value="VE" class="bg-belo-elevated text-slate-200">🇻🇪 Venezuela</option>
+          <option value="PE" class="bg-belo-elevated text-slate-200">🇵🇪 Perú</option>
+        </select>
+      </div>
+
+      <button onclick="toggleModal('mcpModal')" class="advanced-only hidden belo-btn-secondary px-2.5 py-1.5 text-belo-sm flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-microchip"></i>
+        <span class="hidden sm:inline">Técnico</span>
+      </button>
+      <a href="https://github.com/MetaNetMx/belobridge" target="_blank" class="advanced-only hidden px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 transition border border-white/10 flex items-center gap-1.5 text-slate-300 text-belo-sm">
+        <i class="fa-brands fa-github text-sm"></i>
+        <span class="hidden sm:inline">GitHub</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Móvil: país/voz en una línea -->
+  <div class="belo-device-mobile-only shrink-0 px-3 py-2 flex items-center justify-between gap-2 border-b border-white/5 bg-belo-surface/60">
+    <span class="text-belo-sm font-semibold text-white truncate">BeloBridge · Remesas</span>
+    <label class="sr-only" for="userRegionSelectMobile">Tu país / voz</label>
+    <select id="userRegionSelectMobile" onchange="setUserRegion(this.value); const d=document.getElementById('userRegionSelect'); if(d) d.value=this.value;" class="bg-belo-elevated border border-white/10 rounded-xl px-2 py-2 text-belo-sm font-semibold text-slate-100 max-w-[9.5rem]">
+      <option value="MX">🇲🇽 México</option>
+      <option value="CO">🇨🇴 Colombia</option>
+      <option value="AR">🇦🇷 Argentina</option>
+      <option value="VE">🇻🇪 Venezuela</option>
+      <option value="PE">🇵🇪 Perú</option>
+    </select>
+  </div>
+
+  <!-- Chat (área con scroll; min-h-0 evita que desaparezca en móvil) -->
+  <main class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-3 sm:p-6 space-y-3 max-w-4xl w-full mx-auto text-belo-base scroll-pb-4" id="chatContainer">
+    
+    <!-- Welcome Message -->
+    <div class="flex gap-2 sm:gap-3 max-w-2xl" id="welcomeBlock">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-belo-purple/30 border border-belo-purple/30 flex items-center justify-center shrink-0 text-belo-purple-text belo-device-desktop-only">
+        <i class="fa-solid fa-robot"></i>
+      </div>
+      <div class="space-y-2 min-w-0 flex-1">
+        <div class="glass p-3 sm:p-6 rounded-2xl rounded-tl-none text-belo-sm sm:text-belo-lg space-y-2 text-slate-100">
+          <p class="font-semibold text-belo-lg sm:text-belo-xl text-white leading-snug">👋 Te ayudo a mandar <strong>remesas</strong>.</p>
+          <p class="leading-relaxed text-slate-200 text-belo-sm sm:text-belo-base belo-device-desktop-only"><strong class="text-white">Escribe abajo</strong> o <strong class="text-white">Hablar mi remesa</strong>. <strong class="text-belo-green">Tú confirmas</strong> cada envío.</p>
+          <p class="text-belo-sm text-slate-300 belo-device-mobile-only">Escribe en el cuadro de abajo o elige un país.</p>
+          
+          <div class="hidden sm:grid grid-cols-2 gap-3 text-belo-base pt-1">
+            <div class="p-3 bg-belo-green/10 rounded-xl border border-belo-green/20 space-y-1">
+              <p class="font-bold text-belo-green text-base"><i class="fa-solid fa-hand-pointer mr-1"></i> Tú decides</p>
+              <p class="text-slate-200">Ningún peso se mueve sin tu autorización.</p>
+            </div>
+            <div class="p-3 bg-belo-purple/10 rounded-xl border border-belo-purple/20 space-y-1">
+              <p class="font-bold text-belo-purple-text text-base"><i class="fa-solid fa-piggy-bank mr-1"></i> Sin comisión BeloTag</p>
+              <p class="text-slate-200">0% entre cuentas Belo.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-white/5 sm:mt-2">
+            <button 
+              id="voiceBtn_welcome"
+              type="button"
+              onclick="playVoiceWelcome('voiceBtn_welcome')"
+              class="belo-btn-secondary w-full sm:belo-btn-primary sm:w-auto text-belo-sm sm:text-belo-base px-3 py-2.5 sm:py-3 flex items-center justify-center gap-2">
+              <i class="fa-solid fa-volume-high"></i>
+              <span id="welcomeVoiceText" class="max-sm:text-belo-caption">Escuchar instrucciones</span>
+            </button>
+            <p id="activeVoiceLabel" class="text-belo-caption sm:text-belo-sm text-slate-400 hidden sm:block">Te hablamos en español de México</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Atajos (escritorio, dentro del scroll) -->
+    <div class="belo-device-desktop-only max-w-2xl space-y-2 pb-2" id="quickActions">
+      <p class="text-belo-sm text-slate-400">Atajos:</p>
+      <div class="flex flex-wrap gap-2 text-belo-base">
+        <button type="button" onclick="toggleVoiceRecognition()" class="belo-btn-primary px-4 py-2.5 flex items-center gap-2">
+          <i class="fa-solid fa-microphone"></i> Hablar mi remesa
+        </button>
+        <button type="button" onclick="sendRemesaCorridor('MX')" class="belo-chip px-4 py-2.5">🇺🇸→🇲🇽 México</button>
+        <button type="button" onclick="sendRemesaCorridor('CO')" class="belo-chip px-4 py-2.5">🇺🇸→🇨🇴 Colombia</button>
+        <button type="button" onclick="sendRemesaCorridor('BR')" class="belo-chip px-4 py-2.5">🇺🇸→🇧🇷 PIX</button>
+        <button type="button" onclick="sendQuick('¿Cuál es mi saldo?')" class="belo-chip px-4 py-2.5">Ver saldo</button>
+      </div>
+      <button type="button" onclick="simulateVoiceDictation('Mandar 100 dólares a @odramathison en Colombia')" class="judge-only hidden text-belo-caption text-slate-500 underline">Probar voz (jueces)</button>
+    </div>
+
+  </main>
+
+  <!-- Atajos móvil: pegados al teclado, siempre visibles -->
+  <div id="mobileQuickDock" class="belo-device-mobile-only shrink-0 border-t border-white/10 bg-belo-surface/90 px-2 py-2">
+    <div class="flex gap-2 overflow-x-auto no-scrollbar items-stretch max-w-4xl mx-auto">
+      <button type="button" onclick="toggleVoiceRecognition()" class="belo-btn-primary shrink-0 px-4 py-3 text-belo-sm flex items-center gap-2">
+        <i class="fa-solid fa-microphone"></i> Hablar
+      </button>
+      <button type="button" onclick="sendRemesaCorridor('MX')" class="belo-chip shrink-0 px-3 py-3">🇲🇽</button>
+      <button type="button" onclick="sendRemesaCorridor('CO')" class="belo-chip shrink-0 px-3 py-3">🇨🇴</button>
+      <button type="button" onclick="sendRemesaCorridor('BR')" class="belo-chip shrink-0 px-3 py-3">PIX</button>
+      <button type="button" onclick="sendQuick('¿Cuál es mi saldo?')" class="belo-chip shrink-0 px-3 py-3">Saldo</button>
+      <button type="button" onclick="toggleModal('rulesModal')" class="belo-chip shrink-0 px-3 py-3" aria-label="Ayuda">?</button>
+    </div>
+  </div>
+
+  <!-- Floating Voice Listening Banner -->
+  <div id="listeningBanner" class="hidden fixed z-50 glass border border-belo-green/50 bg-belo-surface/95 px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 max-w-lg w-[calc(100%-1.5rem)] left-1/2 -translate-x-1/2 belo-float-above-input">
+    <div class="flex items-center gap-2">
+      <span class="w-3 h-3 rounded-full bg-belo-green-dim animate-ping"></span>
+      <span class="text-belo-sm font-semibold text-belo-green-dim" id="listeningBannerText">🎙️ Escuchando... habla tu orden</span>
+    </div>
+    <div class="flex items-center gap-2 ml-auto">
+      <button type="button" onclick="stopAndSubmitVoice()" class="px-3 py-1 bg-belo-green hover:bg-belo-green-dim text-slate-950 font-bold rounded-lg text-belo-sm transition cursor-pointer">
+        Enviar
+      </button>
+      <button type="button" onclick="cancelVoiceRecognition()" class="px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-300 rounded-lg text-belo-sm transition cursor-pointer">
+        ✕
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating Audio Player Bar -->
+  <div id="audioPlayerBanner" class="hidden fixed z-50 glass border border-belo-purple/50 bg-belo-surface/95 px-4 py-2 rounded-2xl shadow-2xl flex items-center gap-2 max-w-lg w-[calc(100%-1.5rem)] left-1/2 -translate-x-1/2 belo-float-above-input">
+    <div class="flex items-center gap-2">
+      <i class="fa-solid fa-volume-high text-belo-green-dim animate-pulse text-sm"></i>
+      <span class="text-belo-sm font-medium text-slate-200" id="audioPlayerText">Reproduciendo voz soberana Sol AI...</span>
+    </div>
+    <button type="button" onclick="stopAudioPlayback()" class="px-2.5 py-1 bg-belo-purple/30 hover:bg-belo-purple/50 text-belo-purple-soft rounded-lg text-belo-sm transition cursor-pointer flex items-center gap-1">
+      <i class="fa-solid fa-stop text-belo-caption"></i> <span>Detener</span>
+    </button>
+  </div>
+
+  <!-- Entrada de chat fija abajo (siempre visible en móvil) -->
+  <footer id="chatFooter" class="p-2 sm:p-4 glass border-t border-white/10 shrink-0 bg-belo-ink/95 backdrop-blur-md pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <form id="chatForm" onsubmit="handleSend(event)" class="max-w-4xl mx-auto flex gap-2 items-stretch">
+      <div class="relative flex-1 min-w-0">
+        <input 
+          type="text" 
+          id="userInput" 
+          placeholder="Manda tu remesa aquí…" 
+          class="w-full bg-belo-surface border border-white/10 rounded-xl px-3 sm:px-4 py-3 sm:py-3.5 text-belo-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-belo-purple-soft transition pr-11 text-base"
+          autocomplete="off"
+          enterkeyhint="send"
+        >
+        <!-- Micrófono Voice-to-Remittance -->
+        <button 
+          type="button" 
+          id="micBtn" 
+          onclick="toggleVoiceRecognition()" 
+          title="Dictar por voz (Speech-to-Text)"
+          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-belo-green-dim transition p-2 rounded-lg hover:bg-white/5">
+          <i class="fa-solid fa-microphone text-base" id="micIcon"></i>
+        </button>
+      </div>
+
+      <button 
+        type="submit" 
+        id="sendBtn"
+        class="belo-btn-primary px-4 sm:px-7 text-belo-sm sm:text-belo-lg flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shrink-0 min-w-[3.25rem]"
+        aria-label="Mandar mensaje">
+        <span class="max-sm:sr-only sm:inline">Mandar</span>
+        <i class="fa-solid fa-paper-plane text-belo-base"></i>
+      </button>
+    </form>
+  </footer>
+  </div><!-- /#appFrame -->
+
+  <!-- Tipos de cambio (remesas desde EE.UU.) -->
+  <div id="paridadesModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
+    <div class="max-w-lg w-full glass rounded-3xl p-6 border border-white/10 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="belo-heading-lg text-white">Tipos de cambio</h2>
+        <button type="button" onclick="toggleModal('paridadesModal')" class="text-slate-400 hover:text-white p-2" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-belo-sm text-slate-300">Referencia para remesas en dólares (1 USD digital ≈ moneda local). Los montos finales los confirma el agente en el chat.</p>
+      <p id="paridadesModeNote" class="text-belo-caption text-slate-400"></p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-belo-sm sm:text-belo-base text-left border-collapse">
+          <thead>
+            <tr class="text-slate-400 border-b border-white/10">
+              <th class="py-2 pr-2">País</th>
+              <th class="py-2 pr-2">Reciben</th>
+              <th class="py-2">Por 1 USD</th>
+            </tr>
+          </thead>
+          <tbody id="paridadesTableBody" class="tabular-nums text-slate-100"></tbody>
+        </table>
+      </div>
+      <button type="button" onclick="toggleModal('paridadesModal')" class="w-full belo-btn-primary py-3 text-belo-base">Entendido</button>
+    </div>
+  </div>
+
+  <!-- Modal de Políticas de Banca Agéntica -->
+  <div id="rulesModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
+    <div class="max-w-md w-full glass rounded-3xl p-6 border border-white/10 space-y-4 shadow-2xl relative">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved text-belo-green-dim text-lg"></i>
+          <h2 class="font-bold text-sm text-white">Gobernanza y Reglas de Banca Agéntica</h2>
+        </div>
+        <button onclick="toggleModal('rulesModal')" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2.5 text-belo-sm text-slate-300">
+        <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
+          <p class="font-bold text-white flex items-center justify-between">
+            <span>🛡️ Límite por Transacción:</span>
+            <span class="text-belo-green-dim font-mono font-semibold">$1,000.00 USD</span>
+          </p>
+          <p class="text-belo-sm text-slate-400">Ningún usuario o agente autónomo puede solicitar remesas superiores a este tope sin verificación Tier 2.</p>
+        </div>
+
+        <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
+          <p class="font-bold text-white flex items-center justify-between">
+            <span>📅 Límite Diario Acumulado:</span>
+            <span class="text-belo-purple-text font-mono font-semibold">$5,000.00 USD</span>
+          </p>
+          <p class="text-belo-sm text-slate-400">Control estricto contra fuga de capitales y transacciones anómalas.</p>
+        </div>
+
+        <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
+          <p class="font-bold text-white flex items-center justify-between">
+            <span>🔑 Tú debes autorizar:</span>
+            <span class="text-belo-green-dim font-mono font-semibold">Token de 120s</span>
+          </p>
+          <p class="text-belo-sm text-slate-400">Tokens criptográficos de un solo uso. Impide Replay Attacks y ejecuciones no consentidas.</p>
+        </div>
+
+        <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
+          <p class="font-bold text-white flex items-center justify-between">
+            <span>💰 Comisión Fija Transparente:</span>
+            <span class="text-belo-green-dim font-mono font-semibold">0.0% en BeloTag ($0.00)</span>
+          </p>
+          <p class="text-belo-sm text-slate-400">Remesas entre cuentas Belo sin comisión vs ~7.5% de remesadoras tradicionales.</p>
+        </div>
+      </div>
+
+      <button onclick="toggleModal('rulesModal')" class="w-full bg-white/10 hover:bg-white/15 py-2.5 rounded-xl text-belo-sm font-semibold text-white transition">
+        Entendido
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Inspector MCP Oficial de Belo -->
+  <div id="mcpModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="glass w-full max-w-2xl rounded-2xl p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto border border-belo-purple/30">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-belo-green-dim animate-pulse"></span>
+          <h3 class="font-bold text-base text-white">Inspector MCP · Servidor Oficial Belo B2B</h3>
+        </div>
+        <button onclick="toggleModal('mcpModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-belo-sm">
+        <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
+          <p class="text-slate-400 text-belo-caption uppercase font-bold tracking-wider">Endpoint Conectado</p>
+          <p class="font-mono text-belo-green-dim font-bold text-belo-sm truncate">https://b2b.belo.app/mcp</p>
+          <p class="text-belo-caption text-slate-400">Protocolo: Model Context Protocol (MCP) JSON-RPC 2.0</p>
+        </div>
+        <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
+          <p class="text-slate-400 text-belo-caption uppercase font-bold tracking-wider">Autenticación OAuth 2.0</p>
+          <p class="font-mono text-belo-purple-text font-bold text-belo-sm">Bifrost (https://bifrost.belo.app)</p>
+          <p class="text-belo-caption text-belo-green-dim">Bearer Token Activo (Auto-refresco habilitado)</p>
+        </div>
+      </div>
+
+      <!-- 5 Tools del Hackathon -->
+      <div class="space-y-2">
+        <p class="text-belo-sm font-bold text-slate-300">Herramientas Oficiales de Belo Integradas:</p>
+        <div class="space-y-1.5 text-belo-sm font-mono">
+          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
+            <div><strong class="text-belo-green-dim">1. belo_get_balances</strong> <span class="text-slate-400 text-belo-sm font-sans">· Saldos y rendimientos reales</span></div>
+            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-belo-caption">USDT 3.32% · BRL 17.3% · ARS 19%</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
+            <div><strong class="text-belo-green-dim">2. belo_list_contacts</strong> <span class="text-slate-400 text-belo-sm font-sans">· Directorio y libreta Belo</span></div>
+            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-belo-caption">Directorio Activo</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
+            <div><strong class="text-belo-green-dim">3. belo_preview_transfer</strong> <span class="text-slate-400 text-belo-sm font-sans">· Cotización TTL 60s</span></div>
+            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-belo-caption font-bold">0% Comisión BeloTag</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
+            <div><strong class="text-belo-green-dim">4. belo_confirm_transfer</strong> <span class="text-slate-400 text-belo-sm font-sans">· Liquidación con Idempotency-Key</span></div>
+            <span class="px-2 py-0.5 rounded bg-belo-purple/10 text-belo-purple-text text-belo-caption">Human-in-the-Loop</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
+            <div><strong class="text-belo-green-dim">5. belo_preview_pix_payout</strong> <span class="text-slate-400 text-belo-sm font-sans">· Pagar como local en Brasil</span></div>
+            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-belo-caption">Par USDT/BRL Live</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección Sponsor de Voz: Sol AI / BuildSol -->
+      <div class="p-3 bg-gradient-to-r from-belo-navy/50 via-belo-green/10 to-belo-purple/10 rounded-xl border border-belo-green/20 space-y-2 text-belo-sm">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-belo-green-dim"></span>
+            <strong class="text-white">🎙️ Infraestructura de Voz Soberana: BuildSol AI (Sol AI Plus)</strong>
+          </div>
+          <span class="text-belo-caption font-mono text-belo-green-dim bg-belo-green/10 px-2 py-0.5 rounded border border-belo-green/30 font-semibold">SDK Activo</span>
+        </div>
+        <p class="text-belo-sm text-slate-300">Sintetizador TTS de baja latencia con acentos nativos regionales para inclusión financiera ("a prueba de abuelas"):</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-belo-caption font-mono">
+          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
+            <span class="text-slate-400 block">🇲🇽 México</span>
+            <span class="text-belo-green-dim font-bold">MXN · Femenina</span>
+          </div>
+          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
+            <span class="text-slate-400 block">🇨🇴 Colombia</span>
+            <span class="text-belo-green-dim font-bold">COP · Femenina</span>
+          </div>
+          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
+            <span class="text-slate-400 block">🇦🇷 Argentina</span>
+            <span class="text-belo-green-dim font-bold">ARS · Femenina</span>
+          </div>
+          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
+            <span class="text-slate-400 block">🇧🇷 Brasil / Latam</span>
+            <span class="text-belo-green-dim font-bold">BRL · PIX Rail</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 bg-belo-purple/10 rounded-xl border border-belo-purple/20 text-belo-sm text-slate-300">
+        <p class="font-semibold text-belo-purple-text mb-1">⚡ Modo Híbrido Resiliente:</p>
+        <p>BeloBridge opera contra la API de Belo en tiempo real. En caso de microcortes de red o latencia durante pitches, el Sticky Circuit Breaker preserva la experiencia sin bloquear transacciones.</p>
+      </div>
+
+      <button onclick="toggleModal('mcpModal')" class="w-full belo-btn-primary py-2.5 text-belo-sm">
+        Cerrar Inspector
+      </button>
+    </div>
+  </div>
+
+  <script src="/static/format.js"></script>
+  <script>
+    const chatContainer = document.getElementById('chatContainer');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const micBtn = document.getElementById('micBtn');
+    const micIcon = document.getElementById('micIcon');
+    const walletUsdtText = document.getElementById('walletUsdtText');
+    const walletUsdtTextCompact = document.getElementById('walletUsdtTextCompact');
+    const walletMxnText = document.getElementById('walletMxnText');
+    const toastContainer = document.getElementById('toastContainer');
+
+    const UI = { judge: false, advanced: false, dev: false };
+
+    const PARIDADES_DEMO = [
+      { country: 'México', flag: '🇲🇽', code: 'MXN', rate: 20.45 },
+      { country: 'Colombia', flag: '🇨🇴', code: 'COP', rate: 4380 },
+      { country: 'Venezuela', flag: '🇻🇪', code: 'USD', rate: 1, note: 'Cuenta Belo' },
+      { country: 'Argentina', flag: '🇦🇷', code: 'ARS', rate: 1180 },
+      { country: 'Brasil', flag: '🇧🇷', code: 'BRL', rate: 5.49, note: 'PIX' }
+    ];
+
+    const REMESA_CORRIDOR_PROMPTS = {
+      MX: 'Mandar 100 dólares desde EE.UU. a @joseramirez2861 en México',
+      CO: 'Mandar 100 dólares desde EE.UU. a @odramathison en Colombia',
+      VE: 'Mandar 100 dólares desde EE.UU. a @joseramirez2861 en Venezuela',
+      AR: 'Mandar 100 dólares desde EE.UU. a @hermano_arg en Argentina',
+      BR: 'Mandar 100 dólares desde EE.UU. a @ricardomatute en Brasil por PIX'
+    };
+
+    function applyUIMode() {
+      const params = new URLSearchParams(window.location.search);
+      const modo = (params.get('modo') || '').toLowerCase();
+      UI.judge = modo === 'juez';
+      UI.advanced = modo === 'avanzado' || UI.judge;
+      UI.dev = params.get('dev') === '1';
+
+      document.querySelectorAll('.judge-only').forEach((el) => {
+        el.classList.toggle('hidden', !UI.judge);
+        if (UI.judge) el.classList.add('flex');
+      });
+      document.querySelectorAll('.advanced-only').forEach((el) => {
+        el.classList.toggle('hidden', !UI.advanced);
+        if (UI.advanced) el.classList.add('flex');
+      });
+
+      if (UI.judge) showToast('Modo juez: herramientas técnicas visibles.', 'info');
+    }
+
+    function formatRateCell(row) {
+      if (row.note === 'PIX') return `${row.rate.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} BRL`;
+      if (row.code === 'COP' || row.code === 'ARS') return `${row.rate.toLocaleString('es-LA')} ${row.code}`;
+      return `${row.rate.toLocaleString('es-MX', { minimumFractionDigits: 2 })} ${row.code}`;
+    }
+
+    function renderParidadesTable() {
+      const body = document.getElementById('paridadesTableBody');
+      if (!body) return;
+      body.innerHTML = PARIDADES_DEMO.map((row) => `
+        <tr class="border-b border-white/5">
+          <td class="py-2.5 pr-2">${row.flag} ${row.country}</td>
+          <td class="py-2.5 pr-2 text-slate-300">${row.note || 'Belo / local'}</td>
+          <td class="py-2.5 font-semibold text-belo-green-dim">${formatRateCell(row)}</td>
+        </tr>
+      `).join('');
+    }
+
+    const REGION_LOCAL = {
+      MX: { ccy: 'MXN', label: 'México', rate: 20.45 },
+      CO: { ccy: 'COP', label: 'Colombia', rate: 4380 },
+      AR: { ccy: 'ARS', label: 'Argentina', rate: 1180 },
+      VE: { ccy: 'USDT', label: 'Venezuela', rate: 1 },
+      PE: { ccy: 'PEN', label: 'Perú', rate: 3.75 },
+      US: { ccy: 'USD', label: 'Estados Unidos', rate: 1 }
+    };
+
+    let lastWalletData = null;
+    let walletPollTimer = null;
+  const WALLET_POLL_MS = 45000;
+  const MCP_TOKEN_ALIASES = { MEXt: 'MXN', COLt: 'COP', ARGt: 'ARS', BRAt: 'BRL', PERt: 'PEN', BOLt: 'BOB', CHLt: 'CLP' };
+
+    function normalizeBalanceMap(balances) {
+      if (!balances) return {};
+      const out = { ...balances };
+      Object.entries(MCP_TOKEN_ALIASES).forEach(([tok, fiat]) => {
+        const v = Number(balances[tok] ?? 0);
+        if (v > 0) out[fiat] = Math.max(Number(out[fiat] ?? 0), v);
+      });
+      return out;
+    }
+
+    function pickPrimaryBalance(balances, region) {
+      const b = normalizeBalanceMap(balances);
+      const local = REGION_LOCAL[region] || REGION_LOCAL.MX;
+      const priority = [
+        local.ccy,
+        'USDT',
+        'USDC',
+        'USD',
+        'MXN',
+        'COP',
+        'ARS',
+        'BRL',
+        'PEN',
+        'BTC',
+        'ETH'
+      ];
+      for (const code of priority) {
+        const val = Number(b[code] ?? 0);
+        if (val > 0) return { code, amount: val, label: friendlyCurrencyLabel(code) };
+      }
+      return { code: 'USDT', amount: Number(b.USDT ?? 0), label: 'dólares digitales (USDT)' };
+    }
+
+    function friendlyCurrencyLabel(code) {
+      const map = {
+        USDT: 'dólares digitales (USDT)',
+        USDC: 'dólares digitales (USDC)',
+        MXN: 'pesos mexicanos',
+        COP: 'pesos colombianos',
+        ARS: 'pesos argentinos',
+        BRL: 'reales brasileños',
+        PEN: 'soles peruanos',
+        USD: 'dólares',
+        BTC: 'Bitcoin',
+        ETH: 'Ethereum'
+      };
+      return map[code] || code;
+    }
+
+    function listExtraBalances(balances, primaryCode, limit = 3) {
+      const b = normalizeBalanceMap(balances);
+      return Object.entries(b)
+        .filter(([code, amt]) => Number(amt) > 0.0001 && code !== primaryCode)
+        .sort((a, c) => Number(c[1]) - Number(a[1]))
+        .slice(0, limit)
+        .map(([code, amt]) => ({ code, amount: Number(amt) }));
+    }
+
+    function scheduleWalletPoll(live) {
+      if (walletPollTimer) {
+        clearInterval(walletPollTimer);
+        walletPollTimer = null;
+      }
+      if (live) {
+        walletPollTimer = setInterval(() => loadWalletBalance(true), WALLET_POLL_MS);
+      }
+    }
+
+    function toggleWalletStrip() {
+      const strip = document.getElementById('walletStrip');
+      const btn = document.getElementById('walletStripToggle');
+      const label = document.getElementById('walletToggleLabel');
+      if (!strip) return;
+      strip.classList.toggle('wallet-collapsed');
+      const collapsed = strip.classList.contains('wallet-collapsed');
+      strip.dataset.userExpanded = collapsed ? '' : '1';
+      if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      if (label) label.textContent = collapsed ? 'Ver detalle ▾' : 'Ocultar ▴';
+    }
+
+    function isMobileDevice() {
+      return window.BeloDevice?.isMobileLayout?.() ?? window.matchMedia('(max-width: 768px)').matches;
+    }
+
+    function syncMobileChrome() {
+      const strip = document.getElementById('walletStrip');
+      if (!strip) return;
+      const isMobile = isMobileDevice();
+      if (!isMobile) {
+        strip.classList.remove('wallet-collapsed');
+        strip.dataset.userExpanded = '1';
+        return;
+      }
+      if (!strip.dataset.userExpanded) {
+        strip.classList.add('wallet-collapsed');
+      }
+    }
+
+    /** Compat: prod antigua devolvía `{ wallet: { wallet: { balances }}}`. */
+    function normalizeWalletApiPayload(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      let wallet = raw.wallet;
+      let liveMcpConnected = !!raw.liveMcpConnected;
+      if (wallet?.wallet?.balances) {
+        liveMcpConnected = liveMcpConnected || !!wallet.liveMcpConnected;
+        wallet = wallet.wallet;
+      }
+      if (!wallet?.balances && raw.liveData?.wallet?.balances) {
+        wallet = raw.liveData.wallet;
+        liveMcpConnected = liveMcpConnected || !!raw.liveData.liveMcpConnected;
+      }
+      if (!wallet?.balances) return null;
+      return { ...raw, wallet, liveMcpConnected };
+    }
+
+    function updateWalletLocalLabel(region) {
+      const info = REGION_LOCAL[region] || REGION_LOCAL.MX;
+      const labelEl = document.getElementById('walletLocalLabel');
+      if (labelEl) labelEl.textContent = `Equivalente en ${info.label}`;
+      if (lastWalletData?.wallet) {
+        renderWalletAmounts(lastWalletData, region);
+      }
+    }
+
+    function renderWalletAmounts(payload, region) {
+      const w = payload.wallet;
+      const fmt = window.BeloFormat || {};
+      const live = !!(payload.liveMcpConnected || w.balanceSource === 'BELO_MCP_LIVE');
+      const primary = pickPrimaryBalance(w.balances, region);
+      const local = REGION_LOCAL[region] || REGION_LOCAL.MX;
+      const balances = normalizeBalanceMap(w.balances);
+      const usdtVal = Number(balances.USDT ?? 0);
+
+      const primaryLabel = document.getElementById('walletPrimaryLabel');
+      const livePill = document.getElementById('walletLivePill');
+      const tagEl = document.getElementById('walletTag');
+      const extraEl = document.getElementById('walletExtraBalances');
+      const updatedEl = document.getElementById('walletUpdatedAt');
+      const secondaryLine = document.getElementById('walletSecondaryLine');
+
+      if (primaryLabel) {
+        primaryLabel.textContent = live
+          ? `Saldo en tu cuenta Belo · ${primary.label}`
+          : `Saldo de práctica · ${primary.label}`;
+      }
+      if (livePill) livePill.classList.toggle('hidden', !live);
+      if (tagEl) tagEl.textContent = w.tag ? w.tag : '';
+
+      const primaryFormatted = fmt.formatMoney
+        ? fmt.formatMoney(primary.amount, primary.code)
+        : `${primary.amount.toLocaleString('es-LA')} ${primary.code}`;
+
+      if (walletUsdtText) {
+        walletUsdtText.innerText = primaryFormatted;
+      }
+      if (walletUsdtTextCompact) {
+        walletUsdtTextCompact.textContent = primaryFormatted;
+      }
+      const compactPill = document.getElementById('walletLivePillCompact');
+      if (compactPill) compactPill.classList.toggle('hidden', !live);
+      const tagCompact = document.getElementById('walletTagCompact');
+      if (tagCompact) tagCompact.textContent = w.tag ? w.tag.replace('@', '') : '';
+
+      let localVal = Number(balances[local.ccy] ?? 0);
+      if (localVal === 0 && local.ccy !== primary.code && primary.code === 'USDT' && usdtVal > 0 && local.rate) {
+        localVal = usdtVal * local.rate;
+      }
+      const showSecondary =
+        local.ccy !== primary.code ||
+        (primary.amount === 0 && usdtVal === 0 && localVal > 0);
+      if (secondaryLine) secondaryLine.classList.toggle('hidden', !showSecondary && primary.code === local.ccy);
+
+      if (walletMxnText) {
+        if (local.ccy === primary.code) {
+          const alt = usdtVal > 0 && primary.code !== 'USDT'
+            ? { code: 'USDT', amount: usdtVal }
+            : listExtraBalances(balances, primary.code, 1)[0];
+          if (alt && secondaryLine) {
+            secondaryLine.classList.remove('hidden');
+            walletMxnText.innerText = fmt.formatMoney
+              ? fmt.formatMoney(alt.amount, alt.code)
+              : `${alt.amount} ${alt.code}`;
+            const labelEl = document.getElementById('walletLocalLabel');
+            if (labelEl) labelEl.textContent = 'También tienes';
+          } else if (secondaryLine) {
+            secondaryLine.classList.add('hidden');
+          }
+        } else if (local.ccy === 'USDT' || local.ccy === 'USD') {
+          walletMxnText.innerText = fmt.formatMoney
+            ? fmt.formatMoney(primary.code === 'USDT' ? primary.amount : usdtVal, 'USD')
+            : `$${(primary.code === 'USDT' ? primary.amount : usdtVal).toFixed(2)}`;
+        } else {
+          walletMxnText.innerText = fmt.formatMoney
+            ? fmt.formatMoney(localVal > 0 ? localVal : primary.amount * (local.rate || 1), local.ccy)
+            : `${localVal.toLocaleString('es-LA')} ${local.ccy}`;
+        }
+      }
+
+      if (extraEl) {
+        const extras = listExtraBalances(balances, primary.code, 4);
+        extraEl.innerHTML = extras.map(({ code, amount }) => `
+          <span class="text-belo-caption px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-slate-300">
+            ${fmt.formatMoney ? fmt.formatMoney(amount, code) : `${amount} ${code}`}
+          </span>
+        `).join('');
+      }
+      if (updatedEl) {
+        const t = new Date();
+        updatedEl.textContent = live
+          ? `Actualizado ${t.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })} · se refresca solo cada ${Math.round(WALLET_POLL_MS / 1000)} s`
+          : '';
+      }
+    }
+
+    function setBeloConnectionUI(live, mode) {
+      const badge = document.getElementById('ratesLiveBadge');
+      const note = document.getElementById('paridadesModeNote');
+      const hint = document.getElementById('walletModeHint');
+
+      const label = live ? 'Belo conectado · en vivo' : 'Belo: sin conexión MCP';
+      const cls = live
+        ? 'text-belo-green-dim border-belo-green/40 bg-belo-green/10'
+        : 'text-slate-300 border-white/15 bg-white/5';
+      if (badge) {
+        badge.textContent = label;
+        badge.className = `text-belo-caption sm:text-belo-sm px-2 py-0.5 rounded-full border font-semibold ${cls}`;
+      }
+      if (note) {
+        note.textContent = live
+          ? 'Paridades y saldos desde Belo MCP. Cada remesa la confirmas tú antes de enviar.'
+          : 'El saldo en pantalla es el de la cuenta de práctica del proyecto. Sin conexión OAuth a Belo, no se mueven fondos reales hasta que confirmes en un entorno conectado.';
+      }
+      if (hint) {
+        const src = lastWalletData?.wallet?.balanceSource;
+        hint.textContent = live
+          ? (src === 'BELO_MCP_LIVE'
+              ? 'Este es el saldo de tu cuenta Belo del reto (MCP en vivo). Cada remesa la confirmas tú en la app.'
+              : 'Conectado a Belo. Cotizaciones y saldo desde el servidor del hackathon.')
+          : 'Modo práctica: conecta OAuth (ver docs/CONECTAR_MCP_BELO.md) para ver tu saldo real aquí.';
+      }
+      scheduleWalletPoll(live);
+    }
+
+    async function updateRatesLiveBadge() {
+      let live = false;
+      try {
+        const res = await fetch('/api/mcp-status');
+        if (res.ok) {
+          const data = await res.json();
+          live = !!data.connected;
+        }
+      } catch (_) {}
+      setBeloConnectionUI(live);
+    }
+
+    function sendRemesaCorridor(code) {
+      const text = REMESA_CORRIDOR_PROMPTS[code];
+      if (!text) return;
+      sendQuick(text);
+    }
+
+    function voiceLabelForRegion(region) {
+      const info = REGION_INFO[region] || REGION_INFO['MX'];
+      let label = `Voz clara en español (${info.name})`;
+      if (UI.dev) label += ` · ref técnica ${info.voiceId}`;
+      return label;
+    }
+
+    // Catálogo Soberano de Voces Regionales de Sol AI (BuildSol)
+    const REGION_INFO = {
+      'MX': { flag: '🇲🇽', name: 'México', demonym: 'Mexicano', lang: 'es-MX', voiceId: 'v_388px7oworq2gt' },
+      'AR': { flag: '🇦🇷', name: 'Argentina', demonym: 'Argentino (Rioplatense)', lang: 'es-AR', voiceId: 'v_dkzut3dth2ll4c' },
+      'CO': { flag: '🇨🇴', name: 'Colombia', demonym: 'Colombiano', lang: 'es-CO', voiceId: 'v_aaasbr3650tioh' },
+      'VE': { flag: '🇻🇪', name: 'Venezuela', demonym: 'Venezolano', lang: 'es-VE', voiceId: 'v_zfm9s109d6naqd' },
+      'PE': { flag: '🇵🇪', name: 'Perú', demonym: 'Peruano', lang: 'es-PE', voiceId: 'v_pckmx71rc38qog' }
+    };
+
+    let currentUserRegion = 'MX';
+
+    function detectUserRegion() {
+      // 1. Preferencia explícita guardada por el usuario
+      try {
+        const saved = localStorage.getItem('belobridge_user_region');
+        if (saved && REGION_INFO[saved]) return saved;
+      } catch (e) {}
+
+      // 2. Detección automática por Zona Horaria (Timezone)
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        if (tz.includes('Buenos_Aires') || tz.includes('Cordoba') || tz.includes('Argentina') || tz.includes('Catamarca') || tz.includes('Jujuy') || tz.includes('Mendoza')) return 'AR';
+        if (tz.includes('Mexico') || tz.includes('Cancun') || tz.includes('Monterrey') || tz.includes('Merida') || tz.includes('Chihuahua') || tz.includes('Mazatlan') || tz.includes('Tijuana')) return 'MX';
+        if (tz.includes('Bogota')) return 'CO';
+        if (tz.includes('Caracas')) return 'VE';
+        if (tz.includes('Lima')) return 'PE';
+      } catch (e) {}
+
+      // 3. Detección automática por Idioma del Navegador (navigator.language)
+      const navLang = (navigator.language || navigator.userLanguage || '').toUpperCase();
+      if (navLang.includes('AR')) return 'AR';
+      if (navLang.includes('MX')) return 'MX';
+      if (navLang.includes('CO')) return 'CO';
+      if (navLang.includes('VE')) return 'VE';
+      if (navLang.includes('PE')) return 'PE';
+
+      return 'MX';
+    }
+
+    function setUserRegion(region, silent = false) {
+      if (!REGION_INFO[region]) region = 'MX';
+      currentUserRegion = region;
+      try { localStorage.setItem('belobridge_user_region', region); } catch(e) {}
+
+      const select = document.getElementById('userRegionSelect');
+      if (select && select.value !== region) select.value = region;
+      const selectMobile = document.getElementById('userRegionSelectMobile');
+      if (selectMobile && selectMobile.value !== region) selectMobile.value = region;
+
+      const info = REGION_INFO[region];
+      const welcomeText = document.getElementById('welcomeVoiceText');
+      if (welcomeText) {
+        welcomeText.innerText = `Escuchar instrucciones (${info.name} ${info.flag})`;
+      }
+
+      const activeLabel = document.getElementById('activeVoiceLabel');
+      if (activeLabel) {
+        activeLabel.innerText = voiceLabelForRegion(region);
+      }
+      updateWalletLocalLabel(region);
+
+      if (!silent) {
+        showToast(`🎙️ Región y acento de voz configurados: ${info.name} ${info.flag} (${info.demonym})`, 'success');
+      }
+    }
+
+    // Historial Multi-Turn Conversacional
+    const conversationHistory = [];
+    let activeRecognition = null;
+    let isListening = false;
+    let wasLastTurnVoice = false;
+    let msgCounter = 0;
+    let lastAgentMsgId = 0;
+    let currentAudio = null;
+    let sendInFlight = false;
+
+    // Cargar Saldo de Billetera y Región al Iniciar
+    window.addEventListener('DOMContentLoaded', () => {
+      applyUIMode();
+      window.BeloDevice?.applyDeviceLayout?.();
+      syncMobileChrome();
+      window.addEventListener('belo:device-change', syncMobileChrome);
+      renderParidadesTable();
+      updateRatesLiveBadge();
+      loadWalletBalance();
+      setUserRegion(detectUserRegion(), true);
+      requestAnimationFrame(() => scrollChatToEnd(false));
+    });
+
+    function scrollChatToEnd(smooth = true) {
+      if (!chatContainer) return;
+      chatContainer.scrollTo({
+        top: chatContainer.scrollHeight,
+        behavior: smooth ? 'smooth' : 'auto'
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      const bg = type === 'success' ? 'bg-belo-navy/90 border-belo-green/40 text-belo-green/80' :
+                 type === 'error' ? 'bg-rose-950/90 border-rose-500/40 text-rose-200' :
+                 'bg-belo-surface/95 border-belo-purple/40 text-slate-200';
+      const icon = type === 'success' ? 'fa-circle-check text-belo-green-dim' :
+                   type === 'error' ? 'fa-triangle-exclamation text-rose-400' :
+                   'fa-circle-info text-belo-purple-soft';
+
+      toast.className = `p-4 rounded-xl border shadow-xl flex items-center gap-2.5 text-belo-base transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto ${bg}`;
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHtml(message)}</span>`;
+      toastContainer.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    function copyToClipboard(text, label = 'Texto') {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(`${label} copiado al portapapeles.`, 'success');
+      }).catch(() => {
+        showToast(`Copiado: ${text}`, 'info');
+      });
+    }
+
+    async function loadWalletBalance(silent = false) {
+      let live = false;
+      if (!silent && walletUsdtText) walletUsdtText.classList.add('opacity-70');
+      try {
+        const [wRes, mRes] = await Promise.all([
+          fetch('/api/wallet', { cache: 'no-store' }),
+          fetch('/api/mcp-status', { cache: 'no-store' })
+        ]);
+
+        if (wRes.ok) {
+          const raw = await wRes.json();
+          const data = normalizeWalletApiPayload(raw);
+          if (data) {
+            lastWalletData = data;
+            live = !!data.liveMcpConnected;
+            renderWalletAmounts(data, currentUserRegion);
+          } else {
+            console.warn('Wallet payload inesperado', raw);
+            if (walletUsdtText) walletUsdtText.innerText = 'No disponible';
+          }
+        } else if (walletUsdtText) {
+          walletUsdtText.innerText = 'No disponible';
+        }
+
+        if (mRes.ok) {
+          const mcp = await mRes.json();
+          live = live || !!mcp.connected;
+          if (!lastWalletData?.wallet?.balances) {
+            const fromMcp = normalizeWalletApiPayload(mcp.liveData || mcp);
+            if (fromMcp) {
+              lastWalletData = fromMcp;
+              live = live || !!fromMcp.liveMcpConnected;
+              renderWalletAmounts(fromMcp, currentUserRegion);
+            }
+          }
+        }
+
+        setBeloConnectionUI(live);
+      } catch (e) {
+        console.warn('Error loading wallet balance', e);
+        if (walletUsdtText) walletUsdtText.innerText = 'No disponible';
+        setBeloConnectionUI(false);
+      } finally {
+        if (walletUsdtText) walletUsdtText.classList.remove('opacity-70');
+      }
+    }
+
+    function toggleModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.toggle('hidden');
+      modal.classList.toggle('flex');
+    }
+
+    function sendQuick(promptText) {
+      userInput.value = promptText;
+      handleSend(new Event('submit'));
+    }
+
+    async function toggleVoiceRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Tu navegador no soporta dictado por voz (Web Speech API). Prueba en Chrome/Edge o usa el botón "⚡ Test Voz".', 'info');
+        return;
+      }
+
+      if (isListening && activeRecognition) {
+        stopVoiceRecognition();
+        return;
+      }
+
+      try {
+        const recognition = new SpeechRecognition();
+        activeRecognition = recognition;
+        
+        // Idioma regional adaptado a la preferencia y ubicación del usuario
+        recognition.lang = REGION_INFO[currentUserRegion]?.lang || (navigator.language && navigator.language.startsWith('es') ? navigator.language : 'es-MX');
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        const banner = document.getElementById('listeningBanner');
+        const bannerText = document.getElementById('listeningBannerText');
+
+        let hasSubmitted = false;
+
+        recognition.onstart = () => {
+          isListening = true;
+          hasSubmitted = false;
+          micIcon.className = 'fa-solid fa-microphone-lines text-belo-green-dim animate-pulse text-base';
+          micBtn.classList.add('bg-belo-green/10', 'pulse-ring');
+          userInput.placeholder = '🎙️ Escuchando tu orden de remesa... (habla ahora)';
+          if (banner) banner.classList.remove('hidden');
+          if (bannerText) bannerText.innerText = '🎙️ Escuchando... habla tu orden de remesa';
+          showToast('🎙️ Micrófono activo: Dicta tu orden de remesa ahora.', 'info');
+        };
+
+        recognition.onspeechstart = () => {
+          if (bannerText) bannerText.innerText = '🎙️ Captando tu voz...';
+        };
+
+        recognition.onresult = (event) => {
+          if (!event.results || !event.results[0] || !event.results[0][0]) return;
+          const transcript = event.results[0][0].transcript;
+          userInput.value = transcript;
+          if (bannerText) bannerText.innerText = `🎙️ "${transcript}"`;
+          if (event.results[0].isFinal && !hasSubmitted) {
+            hasSubmitted = true;
+            wasLastTurnVoice = true;
+            stopVoiceRecognition();
+            showToast(`🎙️ Dictado: "${transcript}"`, 'success');
+            handleSend(new Event('submit'));
+          }
+        };
+
+        recognition.onerror = (event) => {
+          console.warn('Speech recognition notice:', event.error);
+          stopVoiceRecognition();
+
+          if (event.error === 'not-allowed') {
+            showToast('⚠️ Permiso de micrófono bloqueado. Haz clic en el ícono de permisos (candado 🔒) en la barra de direcciones y selecciona "Permitir".', 'error');
+          } else if (event.error === 'no-speech') {
+            showToast('No se escuchó voz. Puedes volver a presionar el micrófono o usar el botón "⚡ Test Voz".', 'info');
+          } else if (event.error === 'audio-capture') {
+            showToast('No se detectó micrófono físico en tu equipo. Puedes probar con el botón "⚡ Test Voz".', 'info');
+          } else {
+            showToast('Aviso de micrófono: ' + event.error, 'info');
+          }
+        };
+
+        recognition.onend = () => {
+          const val = userInput.value.trim();
+          stopVoiceRecognition();
+          if (val && !hasSubmitted) {
+            hasSubmitted = true;
+            wasLastTurnVoice = true;
+            showToast(`🎙️ Enviando orden dictada: "${val}"`, 'success');
+            handleSend(new Event('submit'));
+          }
+        };
+
+        recognition.start();
+      } catch (err) {
+        console.error('Speech initialization error', err);
+        stopVoiceRecognition();
+        showToast('Error al iniciar micrófono: ' + err.message, 'error');
+      }
+    }
+
+    function stopVoiceRecognition() {
+      if (activeRecognition) {
+        try { activeRecognition.stop(); } catch(e) {}
+        activeRecognition = null;
+      }
+      isListening = false;
+      micIcon.className = 'fa-solid fa-microphone text-base';
+      micBtn.classList.remove('bg-belo-green/10', 'pulse-ring');
+      userInput.placeholder = "Escribe o habla: 'Quiero mandar 500 pesos a Colombia a @odramathison'...";
+      const banner = document.getElementById('listeningBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function stopAndSubmitVoice() {
+      const val = userInput.value.trim();
+      stopVoiceRecognition();
+      if (val) {
+        wasLastTurnVoice = true;
+        handleSend(new Event('submit'));
+      }
+    }
+
+    function cancelVoiceRecognition() {
+      userInput.value = '';
+      stopVoiceRecognition();
+      showToast('Dictado cancelado.', 'info');
+    }
+
+    function simulateVoiceDictation(promptText) {
+      userInput.value = promptText;
+      wasLastTurnVoice = true;
+      showToast(`🎙️ Voz simulada con éxito: "${promptText}"`, 'success');
+      handleSend(new Event('submit'));
+    }
+
+    async function handleSend(e) {
+      e.preventDefault();
+      const text = userInput.value.trim();
+      if (!text || sendInFlight) return;
+
+      sendInFlight = true;
+      appendUserMessage(text);
+      userInput.value = '';
+      sendBtn.disabled = true;
+
+      const historyForApi = conversationHistory.slice();
+      conversationHistory.push({ role: 'user', content: text });
+      if (conversationHistory.length > 16) conversationHistory.shift();
+
+      const loadingId = appendLoadingIndicator();
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            history: historyForApi
+          })
+        });
+
+        if (res.status === 429) {
+          throw new Error('Demasiadas solicitudes por minuto (Rate Limit 429). Espera 10 segundos.');
+        }
+
+        const data = await res.json();
+        removeLoadingIndicator(loadingId);
+        
+        // Si el agente detectó cambio de región o nacionalidad (ej: "soy argentino", "soy de colombia")
+        if (data.userRegion && REGION_INFO[data.userRegion] && data.userRegion !== currentUserRegion) {
+          setUserRegion(data.userRegion);
+        }
+
+        // Registrar respuesta en historial
+        if (data.reply) {
+          conversationHistory.push({ role: 'assistant', content: data.reply });
+        }
+        
+        appendAgentResponse(data);
+
+        // Si el usuario dictó por micrófono, reproducir voz automáticamente con Sol AI
+        if (wasLastTurnVoice && data.reply) {
+          wasLastTurnVoice = false;
+          const targetCurrency = data.quote?.destination?.currency || currentUserRegion || 'MX';
+          playVoiceSpeech('voiceBtn_' + lastAgentMsgId, data.reply, targetCurrency);
+        }
+      } catch (err) {
+        removeLoadingIndicator(loadingId);
+        appendErrorMessage(err.message || 'Error de conexión con el agente. Por favor intenta de nuevo.');
+        showToast(err.message || 'Error de comunicación', 'error');
+      } finally {
+        sendBtn.disabled = false;
+        sendInFlight = false;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function appendUserMessage(text) {
+      const div = document.createElement('div');
+      div.className = 'flex justify-end gap-3';
+      div.innerHTML = `
+        <div class="glass bg-belo-purple/10 border border-belo-purple/20 p-4 sm:p-5 rounded-2xl rounded-tr-none text-belo-base sm:text-belo-lg text-slate-100 max-w-lg leading-relaxed shadow-sm">
+          ${escapeHtml(text)}
+        </div>
+      `;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+    }
+
+    function appendLoadingIndicator() {
+      const id = 'loading-' + Date.now();
+      const div = document.createElement('div');
+      div.id = id;
+      div.className = 'flex gap-3 max-w-md';
+      div.innerHTML = `
+        <div class="w-10 h-10 rounded-full bg-belo-purple/30 border border-belo-purple/30 flex items-center justify-center shrink-0 text-belo-purple-text text-belo-base">
+          <i class="fa-solid fa-robot"></i>
+        </div>
+        <div class="glass p-4 rounded-2xl rounded-tl-none text-belo-sm text-slate-400 flex items-center gap-3">
+          <span class="w-2 h-2 rounded-full bg-belo-green-dim animate-ping"></span>
+          <span class="belo-device-mobile-only">Pensando…</span>
+          <span class="belo-device-desktop-only">Analizando cotización en Belo…</span>
+        </div>
+      `;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+      return id;
+    }
+
+    function removeLoadingIndicator(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    function appendAgentResponse(data) {
+      msgCounter++;
+      lastAgentMsgId = msgCounter;
+      const voiceBtnId = 'voiceBtn_' + msgCounter;
+      const targetCurrency = data.quote?.destination?.currency || currentUserRegion || 'MX';
+      const cleanReplyText = data.reply || '';
+
+      const div = document.createElement('div');
+      div.className = 'flex gap-2.5 sm:gap-3 max-w-2xl';
+
+      let cardHtml = '';
+      if (data.requiresApproval && data.quote) {
+        const q = data.quote;
+        const recipientSafe = escapeHtml(data.recipient || q.recipient);
+        const tokenSafe = escapeHtml(data.approvalToken);
+
+        const beloFeeNum = Number(q.costs.beloFeeUsd) || 0;
+        const tradFeeNum = Number(q.costs.traditionalFeeUsd) || 0;
+        const savingsNum = Number(q.costs.savingsUsd) || 0;
+        const beloBarPercent = tradFeeNum > 0 ? Math.min(100, Math.max(10, (beloFeeNum / tradFeeNum) * 100)) : 10;
+        const percentSaved = tradFeeNum > 0 ? Math.round((savingsNum / tradFeeNum) * 100) : 89;
+
+        cardHtml = `
+          <div class="mt-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-belo-elevated to-belo-surface border border-belo-purple/30 space-y-4 shadow-xl relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-24 h-24 bg-belo-green/10 rounded-full blur-xl pointer-events-none"></div>
+
+            <!-- Top Header Tarjeta -->
+            <div class="flex items-center justify-between pb-3 border-b border-white/10 text-belo-sm">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-belo-green-dim animate-pulse"></span>
+                <span class="font-bold text-white tracking-wide">Tu remesa — revisa y autoriza</span>
+              </div>
+              <span id="ttlBadge_${tokenSafe}" class="font-mono text-belo-caption text-belo-green-dim bg-belo-green/10 px-2 py-0.5 rounded border border-belo-green/30 font-semibold">
+                ⏳ ${q.ttlSeconds || 60}s garantizados
+              </span>
+            </div>
+
+            <div class="belo-hitl-judge-banner p-2.5 rounded-xl bg-gradient-to-r from-belo-green/20 via-belo-green/10 to-belo-purple/20 border border-belo-green/30 flex items-center justify-between flex-wrap gap-2 text-belo-sm">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-belo-green/20 text-belo-green-dim flex items-center justify-center font-bold text-belo-sm">
+                  <i class="fa-solid fa-bolt"></i>
+                </span>
+                <div>
+                  <p class="font-bold text-belo-green-dim text-belo-sm sm:text-belo-base">Comisión BeloTag: 0.0% ($0.00 USD - 100% Gratis)</p>
+                  <p class="text-belo-caption text-slate-300">Ahorro neto familiar: <strong class="text-belo-green-dim">+100% en comisiones (+$${savingsNum.toFixed(2)} USD)</strong></p>
+                </div>
+              </div>
+              <span class="text-belo-caption font-mono text-belo-green-dim bg-black/40 px-2 py-0.5 rounded border border-belo-green/30 font-semibold">
+                &lt; 2s liquidación
+              </span>
+            </div>
+
+            <!-- Ruteo Visual Animado -->
+            <div class="p-3 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between text-belo-sm">
+              <div class="text-center">
+                <p class="text-belo-caption text-slate-400">Origen (${escapeHtml(q.source.countryLabel)})</p>
+                <p class="font-bold text-white">${q.source.amount.toLocaleString()} ${escapeHtml(q.source.currency)}</p>
+                <p class="text-belo-caption text-slate-400">~$${q.source.amountUsd.toFixed(2)} USD</p>
+              </div>
+              <div class="flex-1 flex flex-col items-center px-2 sm:px-3">
+                <span class="text-belo-caption text-belo-green-dim font-mono font-medium">Belo Live MCP</span>
+                <div class="w-full h-0.5 bg-gradient-to-r from-belo-purple via-belo-green-dim to-belo-green my-1 relative">
+                  <span class="absolute left-1/2 -top-1 -translate-x-1/2 w-2 h-2 rounded-full bg-belo-green-dim"></span>
+                </div>
+                <span class="text-belo-caption text-slate-400">0% Comisión · Rápido</span>
+              </div>
+              <div class="text-center">
+                <p class="text-belo-caption text-slate-400">Destino (${recipientSafe})</p>
+                <p class="font-bold text-belo-green-dim text-belo-sm sm:text-belo-base">${q.destination.amount.toLocaleString()} ${escapeHtml(q.destination.currency)}</p>
+                <p class="text-belo-caption text-belo-green-dim/80">${escapeHtml(q.destination.countryLabel)}</p>
+              </div>
+            </div>
+
+            <!-- Comparativa Visual Dinámica de Costos -->
+            <div class="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2 text-belo-sm">
+              <p class="font-semibold text-slate-300 flex items-center gap-1.5 text-belo-sm">
+                <i class="fa-solid fa-chart-column text-belo-green-dim"></i>
+                <span>Comparativa Real de Costos:</span>
+              </p>
+              
+              <!-- Barra Belo -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-belo-sm">
+                  <span class="text-belo-green-dim font-medium">BeloBridge (0.0%):</span>
+                  <span class="font-mono text-belo-green-dim font-bold">$0.00 USD · 100% Gratis</span>
+                </div>
+                <div class="w-full bg-white/5 rounded-full h-2">
+                  <div class="bg-gradient-to-r from-belo-green-dim to-belo-green h-2 rounded-full transition-all duration-500" style="width: 2%"></div>
+                </div>
+              </div>
+
+              <!-- Barra Remesadora Tradicional -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-belo-sm">
+                  <span class="text-rose-400">Remesadora Tradicional (7.5%):</span>
+                  <span class="font-mono text-rose-400">$${tradFeeNum.toFixed(2)} USD · 24-72 hrs</span>
+                </div>
+                <div class="w-full bg-white/5 rounded-full h-2">
+                  <div class="bg-rose-500/70 h-2 rounded-full" style="width: 100%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Caja de Confirmación Human-in-the-Loop y OTP Seguro -->
+            <div class="p-3 bg-belo-purple/15 rounded-xl border border-belo-purple/20 space-y-2">
+              <div class="flex items-center justify-between text-belo-sm">
+                <span class="font-bold text-belo-purple-text flex items-center gap-1.5">
+                  <i class="fa-solid fa-shield-halved text-belo-green-dim"></i>
+                  <span>Tu autorización:</span>
+                </span>
+                <span class="text-belo-caption font-mono text-belo-green-dim font-bold" id="timer_${tokenSafe}">60s</span>
+              </div>
+              <p class="text-belo-caption text-slate-400">El agente nunca transfiere sin autorización humana explícita. Introduce tu código o confirma directamente:</p>
+              <div class="flex items-center gap-2">
+                <input type="password" id="otp_${tokenSafe}" placeholder="Código OTP de verificación (opcional)" maxlength="8" class="bg-black/50 border border-white/10 rounded-xl px-3 py-1.5 text-belo-sm text-white focus:outline-none focus:border-belo-green-dim flex-1 font-mono tracking-wider">
+              </div>
+            </div>
+
+            <!-- Botón de Aprobación Obligatoria -->
+            <button 
+              id="btnConfirm_${tokenSafe}"
+              onclick="confirmTransfer(this, '${tokenSafe}', '${recipientSafe}')"
+              class="w-full belo-btn-primary bg-gradient-to-r from-belo-green-dim to-belo-green hover:opacity-90 py-3 rounded-xl text-belo-sm font-bold text-white transition shadow-lg shadow-belo-green/25 flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-fingerprint text-base"></i>
+              <span>Aprobar y Transferir en Belo ($0 Comisión)</span>
+            </button>
+          </div>
+        `;
+
+        // Activar temporizador de cuenta regresiva de 60 segundos
+        setTimeout(() => {
+          let timeLeft = q.ttlSeconds || 60;
+          const interval = setInterval(() => {
+            timeLeft--;
+            const timerEl = document.getElementById('timer_' + tokenSafe);
+            const badgeEl = document.getElementById('ttlBadge_' + tokenSafe);
+            if (timeLeft > 0) {
+              if (timerEl) timerEl.innerText = timeLeft + 's';
+              if (badgeEl) badgeEl.innerText = '⏳ ' + timeLeft + 's garantizados';
+            } else {
+              clearInterval(interval);
+              if (timerEl) timerEl.innerText = 'Expirada';
+              if (badgeEl) {
+                badgeEl.innerText = '❌ Expirada';
+                badgeEl.className = 'font-mono text-belo-caption text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/30';
+              }
+              const btn = document.getElementById('btnConfirm_' + tokenSafe);
+              if (btn) {
+                btn.disabled = true;
+                btn.className = 'w-full bg-slate-800 text-slate-400 py-3 rounded-xl text-belo-sm font-semibold flex items-center justify-center gap-2 cursor-not-allowed';
+                btn.innerHTML = '<i class="fa-solid fa-clock-rotate-left"></i> <span>Cotización expirada · Solicita una nueva en el chat</span>';
+              }
+            }
+          }, 1000);
+        }, 50);
+      }
+
+      div.innerHTML = `
+        <div class="w-10 h-10 rounded-full bg-belo-purple/30 border border-belo-purple/30 flex items-center justify-center shrink-0 text-belo-purple-text text-belo-base">
+          <i class="fa-solid fa-robot"></i>
+        </div>
+        <div class="glass p-4 sm:p-5 rounded-2xl rounded-tl-none text-belo-base sm:text-belo-lg text-slate-100 space-y-2 leading-relaxed">
+          <div>${formatMarkdown(data.reply || '')}</div>
+          ${cardHtml}
+          <div class="flex items-center justify-between pt-2 border-t border-white/5 mt-2">
+            <button 
+              id="${voiceBtnId}"
+              onclick="playVoiceSpeech('${voiceBtnId}', this.dataset.text, '${targetCurrency}')"
+              data-text="${escapeHtml(cleanReplyText)}"
+              class="text-belo-sm text-belo-purple-text hover:text-white bg-belo-purple/10 hover:bg-belo-purple/20 px-2.5 py-1 rounded-lg border border-belo-purple/20 transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-volume-high text-belo-green-dim"></i>
+              <span>Escuchar con Voz Sol AI</span>
+            </button>
+            <span class="text-belo-caption text-slate-400 flex items-center gap-1 font-mono">
+              <i class="fa-solid fa-microphone-lines text-belo-green-dim text-belo-caption"></i>
+              <span>Sol AI Voice</span>
+            </span>
+          </div>
+        </div>
+      `;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+    }
+
+    async function confirmTransfer(btn, approvalToken, recipientTag) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin mr-1"></i> Verificando token y liquidando en red Belo...';
+
+      // Idempotency Key generada por el cliente para evitar dobles cobros de red
+      const idempotencyKey = 'IDEM-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9);
+      const otpInput = document.getElementById('otp_' + approvalToken);
+      const otpCode = otpInput ? otpInput.value.trim() : null;
+
+      try {
+        const response = await fetch('/api/confirm-transfer', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Idempotency-Key': idempotencyKey
+          },
+          body: JSON.stringify({
+            approvalToken: approvalToken,
+            recipientTag: recipientTag,
+            senderTag: '@joseramirez2861',
+            idempotencyKey: idempotencyKey,
+            otpCode: otpCode
+          })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.detail || result.error || 'Error en la liquidación de la transferencia.');
+        }
+
+        // 💥 Disparar Confeti de Celebración Financiera
+        confetti({
+          particleCount: 100,
+          spread: 80,
+          origin: { y: 0.6 }
+        });
+
+        showToast('¡Remesa completada y verificada!', 'success');
+        loadWalletBalance();
+
+        const parent = btn.parentElement;
+        const txIdSafe = escapeHtml(result.transactionId);
+
+        parent.innerHTML = `
+          <div class="p-4 bg-belo-green/10 border border-belo-green/30 rounded-2xl space-y-3 text-belo-sm">
+            <div class="flex items-center justify-between text-belo-green-dim font-bold text-sm">
+              <span class="flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-check text-base"></i>
+                <span>¡Remesa enviada al instante!</span>
+              </span>
+              <button onclick="copyToClipboard('${txIdSafe}', 'ID de Transacción')" class="text-slate-400 hover:text-white transition text-belo-sm flex items-center gap-1 font-normal bg-white/5 px-2 py-0.5 rounded">
+                <i class="fa-regular fa-copy"></i> Copiar ID
+              </button>
+            </div>
+            <div class="text-belo-sm text-slate-300 space-y-1 font-mono bg-black/30 p-2.5 rounded-xl border border-white/5">
+              <p>ID TX: <span class="text-belo-green-dim font-semibold">${txIdSafe}</span></p>
+              <p>Enviado: ${escapeHtml(result.amountSent)} ➔ Recibido: ${escapeHtml(result.amountReceived)}</p>
+              <p class="text-belo-green-dim font-semibold">${escapeHtml(result.savings)}</p>
+              <p class="text-belo-purple-text">${escapeHtml(result.inflationProtected)}</p>
+            </div>
+            <a href="${escapeHtml(result.receiptUrl)}" target="_blank" class="inline-flex items-center justify-center w-full gap-2 text-belo-sm text-white belo-btn-primary hover:opacity-90 px-4 py-2.5 rounded-xl border border-belo-purple/30 transition font-semibold shadow-belo-purple">
+              <i class="fa-solid fa-file-invoice-dollar text-sm"></i>
+              <span>Ver Comprobante Oficial Digital BeloBridge →</span>
+            </a>
+          </div>
+        `;
+      } catch (err) {
+        showToast(err.message, 'error');
+        btn.disabled = false;
+        btn.className = 'w-full bg-rose-600/30 border border-rose-500/40 text-rose-200 py-3 rounded-xl text-belo-sm font-semibold flex items-center justify-center gap-2';
+        btn.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>Reintentar: ${escapeHtml(err.message)}</span>`;
+      }
+    }
+
+    function getOrCreateSharedAudio() {
+      let audio = document.getElementById('sharedHtml5Audio');
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.id = 'sharedHtml5Audio';
+        audio.preload = 'auto';
+        document.body.appendChild(audio);
+      }
+      return audio;
+    }
+
+    function speakWithBrowserFallback(text, countryOrCurrency = 'MX') {
+      if (!('speechSynthesis' in window)) return false;
+      try {
+        window.speechSynthesis.cancel();
+        const clean = text.replace(/[*#`_\[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
+        const utter = new SpeechSynthesisUtterance(clean);
+        const map = { 'MX': 'es-MX', 'CO': 'es-CO', 'AR': 'es-AR', 'VE': 'es-VE', 'PE': 'es-PE', 'BRL': 'pt-BR' };
+        utter.lang = map[countryOrCurrency] || 'es-MX';
+        utter.rate = 1.0;
+        utter.volume = 1.0;
+
+        try {
+          const voices = window.speechSynthesis.getVoices();
+          const targetLang = utter.lang.toLowerCase();
+          const preferredVoice = voices.find(v => v.lang.toLowerCase().startsWith(targetLang) || v.lang.toLowerCase().startsWith('es'));
+          if (preferredVoice) utter.voice = preferredVoice;
+        } catch(ve) {}
+
+        utter.onend = () => {
+          stopAudioPlayback();
+        };
+        utter.onerror = () => {
+          stopAudioPlayback();
+        };
+        window.speechSynthesis.speak(utter);
+        return true;
+      } catch (e) {
+        console.warn('SpeechSynthesis fallback error:', e);
+        return false;
+      }
+    }
+
+    function stopAudioPlayback() {
+      if (currentAudio) {
+        try {
+          currentAudio.pause();
+          currentAudio.currentTime = 0;
+        } catch(e) {}
+        currentAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch(e) {}
+      }
+      const banner = document.getElementById('audioPlayerBanner');
+      if (banner) banner.classList.add('hidden');
+      document.querySelectorAll('[id^="voiceBtn_"]').forEach(btn => {
+        btn.disabled = false;
+        if (btn.id === 'voiceBtn_welcome') {
+          const info = REGION_INFO[currentUserRegion] || REGION_INFO['MX'];
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-belo-green-dim"></i> <span id="welcomeVoiceText">🔊 Escuchar Bienvenida (Acento ${info.name} ${info.flag})</span>`;
+        } else {
+          btn.innerHTML = '<i class="fa-solid fa-volume-high text-belo-green-dim"></i> <span>Escuchar de nuevo (Sol AI)</span>';
+        }
+      });
+    }
+
+    async function playVoiceWelcome(btnId, country = null) {
+      const btn = document.getElementById(btnId);
+      if (currentAudio && !currentAudio.paused) {
+        stopAudioPlayback();
+        return;
+      }
+
+      stopAudioPlayback();
+      const effectiveRegion = country || currentUserRegion || 'MX';
+      const info = REGION_INFO[effectiveRegion] || REGION_INFO['MX'];
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-belo-green-dim"></i> <span>Iniciando voz Sol AI (${info.name})...</span>`;
+      }
+
+      const audioBanner = document.getElementById('audioPlayerBanner');
+      const audioBannerText = document.getElementById('audioPlayerText');
+      if (audioBanner) audioBanner.classList.remove('hidden');
+      if (audioBannerText) audioBannerText.innerText = `🔊 Reproduciendo Bienvenida con Voz Soberana Sol AI (Acento ${info.name} ${info.flag})...`;
+
+      const audio = getOrCreateSharedAudio();
+      currentAudio = audio;
+
+      const welcomeText = "Hola, soy BeloBridge, tu agente de remesas transfronterizas con tecnología de Belo y la voz soberana de Sol AI. Transfiero al instante entre México, Colombia, Argentina y Brasil con cero por ciento de comisión. ¿A quién deseas enviar hoy?";
+
+      audio.onplay = () => {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-belo-green-dim animate-pulse"></i> <span>Reproduciendo Voz Sol AI (${info.flag})...</span>`;
+        }
+      };
+
+      audio.onended = () => {
+        stopAudioPlayback();
+      };
+
+      audio.onerror = (e) => {
+        console.warn('Audio stream error, usando fallback SpeechSynthesis:', e);
+        stopAudioPlayback();
+        speakWithBrowserFallback(welcomeText, effectiveRegion);
+      };
+
+      try {
+        audio.src = '/api/voice/welcome?country=' + encodeURIComponent(effectiveRegion) + '&region=' + encodeURIComponent(effectiveRegion);
+        await audio.play();
+      } catch (playErr) {
+        console.warn('Audio play error / Autoplay, activando fallback:', playErr);
+        const spoken = speakWithBrowserFallback(welcomeText, effectiveRegion);
+        if (!spoken) {
+          showToast('Haz clic de nuevo para autorizar el audio en tu navegador.', 'info');
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-belo-green-dim"></i> <span id="welcomeVoiceText">🔊 Escuchar Bienvenida (Acento ${info.name} ${info.flag})</span>`;
+        }
+      }
+    }
+
+    async function playVoiceSpeech(btnId, rawText, countryOrCurrency = null) {
+      const btn = document.getElementById(btnId);
+      if (currentAudio && !currentAudio.paused) {
+        stopAudioPlayback();
+        return;
+      }
+
+      stopAudioPlayback();
+      const effectiveRegion = countryOrCurrency || currentUserRegion || 'MX';
+      const info = REGION_INFO[effectiveRegion] || REGION_INFO['MX'];
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-belo-green-dim"></i> <span>Sintetizando voz Sol AI (${info ? info.flag : ''})...</span>`;
+      }
+
+      const audioBanner = document.getElementById('audioPlayerBanner');
+      const audioBannerText = document.getElementById('audioPlayerText');
+      if (audioBanner) audioBanner.classList.remove('hidden');
+      if (audioBannerText) audioBannerText.innerText = `🔊 Reproduciendo Voz Sol AI (Acento ${info ? info.name + ' ' + info.flag : effectiveRegion})...`;
+
+      const audio = getOrCreateSharedAudio();
+      currentAudio = audio;
+
+      audio.onplay = () => {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-volume-high text-belo-green-dim animate-pulse"></i> <span>Reproduciendo (${info ? info.flag : 'Sol AI'})...</span>`;
+        }
+      };
+
+      audio.onended = () => {
+        stopAudioPlayback();
+      };
+
+      audio.onerror = (e) => {
+        console.warn('Error en stream Sol AI, activando fallback local:', e);
+        stopAudioPlayback();
+        speakWithBrowserFallback(rawText, effectiveRegion);
+      };
+
+      try {
+        const streamUrl = '/api/voice/stream?text=' + encodeURIComponent(rawText) + '&country=' + encodeURIComponent(effectiveRegion) + '&region=' + encodeURIComponent(effectiveRegion);
+        audio.src = streamUrl;
+        await audio.play();
+      } catch (err) {
+        console.warn('Autoplay bloqueado o latencia, activando fallback de voz:', err);
+        const spoken = speakWithBrowserFallback(rawText, effectiveRegion);
+        if (!spoken) {
+          showToast('Haz clic de nuevo para autorizar reproducción de audio.', 'info');
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-volume-high text-belo-green-dim"></i> <span>Escuchar con Voz Sol AI</span>';
+        }
+      }
+    }
+
+    function formatMarkdown(text) {
+      return escapeHtml(text)
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`([^`]+)`/g, '<code class="bg-black/40 px-1 py-0.5 rounded text-belo-purple-text font-mono text-belo-sm">$1</code>')
+        .replace(/\n\n/g, '<br><br>')
+        .replace(/\n/g, '<br>');
+    }
+
+    function appendErrorMessage(msg) {
+      const div = document.createElement('div');
+      div.className = 'p-3 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-belo-sm rounded-xl flex items-center gap-2';
+      div.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-400"></i><span>${escapeHtml(msg)}</span>`;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+    }
+
+    function scrollToBottom() {
+      scrollChatToEnd(true);
+    }
+  </script>
+</body>
+</html>
