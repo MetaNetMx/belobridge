@@ -15,3 +15,7 @@ belo_token.json
 auth_url_belo.txt
 *key*.json
 buildsol*.json
+.agents/
+agent-tools/
+skills-lock.json
+backend/voice_cache/*.mp3

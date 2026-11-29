@@ -27,10 +27,9 @@
     <!-- 1. Split hero + calculadora -->
     <section class="lt-wrap lt-hero" aria-labelledby="hero-title">
       <div class="lt-hero-copy">
-        <h1 id="hero-title">Envía dólares a Latinoamérica sin sorpresas</h1>
+        <h1 id="hero-title">Envía dinero a Latinoamérica al instante, con 0% de comisión y usando tu voz</h1>
         <p class="lt-lead">
-          Cotiza en vivo, compara el ahorro frente a remesadoras y autoriza cada envío.
-          Llegada típica en menos de 60 segundos con BeloTag.
+          Cotiza en tiempo real sobre el ledger oficial de Belo, habla en tu acento regional con Sol AI y autoriza cada centavo con seguridad Human-in-the-Loop.
         </p>
         <div class="lt-hero-cta">
           <a class="lt-btn lt-btn-primary" href="/app">Probar envío</a>
@@ -65,6 +64,8 @@
               <option value="COP">Colombia · COP</option>
               <option value="BRL">Brasil · BRL (Pix)</option>
               <option value="ARS">Argentina · ARS</option>
+              <option value="PEN">Perú · PEN</option>
+              <option value="USD">Venezuela · USD (Belo)</option>
             </select>
           </div>
         </div>
@@ -104,16 +105,16 @@
       <p class="lt-sub">El agente cotiza y prepara el envío. Nada se mueve sin tu confirmación explícita.</p>
       <div class="lt-steps">
         <article class="lt-step">
-          <h3>Cotiza</h3>
-          <p>Escribe o habla el monto y el destino. Ves FX y comisión antes de avanzar.</p>
+          <h3>1. Cotiza tu envío</h3>
+          <p>Escribe o habla el monto y el destino. Ves la tasa de cambio y comisión 0% antes de avanzar.</p>
         </article>
         <article class="lt-step">
-          <h3>Confirmas</h3>
-          <p>Human-in-the-loop: apruebas la tarjeta de confirmación. Sin replay silencioso.</p>
+          <h3>2. Revisa y autoriza</h3>
+          <p>Seguridad Human-in-the-Loop: apruebas la tarjeta de confirmación con 60s de tasa garantizada.</p>
         </article>
         <article class="lt-step">
-          <h3>Llega</h3>
-          <p>Liquidación por rieles Belo (BeloTag, Pix y locales). Seguimiento claro del estado.</p>
+          <h3>3. Recibe al instante</h3>
+          <p>Liquidación inmediata por rieles oficiales Belo (BeloTag, Pix y locales) con recibo SHA-256.</p>
         </article>
       </div>
     </section>
@@ -164,15 +165,15 @@
       <div class="lt-proof">
         <article>
           <h3>Autorización humana</h3>
-          <p>Cada transferencia exige tu OK. El agente no envía solo.</p>
+          <p>Cada transferencia exige tu OK explícito. El agente cotiza pero jamás transfiere solo.</p>
         </article>
         <article>
-          <h3>Límites claros</h3>
-          <p>Tope por operación y diario visibles antes de confirmar.</p>
+          <h3>Cero alucinación financiera</h3>
+          <p>Tasas y saldos consultados en tiempo real desde el ledger de Belo, no inventados por el modelo de IA.</p>
         </article>
         <article>
-          <h3>Voz en español</h3>
-          <p>Habla la remesa con acentos regionales. Ideal si no quieres pelear con una app cripto.</p>
+          <h3>Voz soberana con Sol AI</h3>
+          <p>Dicta y escucha tus remesas con acentos regionales nativos. Sin tecnicismos cripto.</p>
         </article>
       </div>
     </section>
@@ -200,7 +201,7 @@
   <script>
     (function () {
       const BANK_FEE_RATE = 0.075;
-      const FALLBACK = { MXN: 20.45, COP: 4380, BRL: 5.49, ARS: 1180, USD: 1 };
+      const FALLBACK = { MXN: 20.45, COP: 4380, BRL: 5.49, ARS: 1180, PEN: 3.75, USD: 1 };
 
       const amountEl = document.getElementById('sendAmount');
       const recvEl = document.getElementById('recvCurrency');

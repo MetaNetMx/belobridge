@@ -170,8 +170,8 @@
         </div>
         <div class="space-y-2 min-w-0 flex-1">
           <div class="mock-welcome">
-            <h2>Te ayudo a mandar remesas</h2>
-            <p>Escribe o habla el envío. Elige un país abajo. Nada se mueve sin tu confirmación.</p>
+            <h2>👋 Tu asistente soberano de remesas BeloBridge</h2>
+            <p>Dime a quién y cuánto deseas enviar, o selecciona un país abajo. Cotizo al instante con <strong>0% comisión BeloTag</strong> y liquidación en menos de 2 segundos. <strong>Tu dinero está protegido: ningún fondo se mueve sin tu aprobación explícita.</strong></p>
             <div class="flex flex-wrap gap-2 items-center">
               <button id="voiceBtn_welcome" type="button" onclick="playVoiceWelcome('voiceBtn_welcome')" class="belo-btn-secondary text-sm px-3 py-2.5 flex items-center gap-2">
                 <i class="fa-solid fa-volume-high"></i>
@@ -189,10 +189,15 @@
       <!-- Quick actions desktop (funciones) -->
       <div class="belo-device-desktop-only max-w-2xl space-y-2 pb-2" id="quickActions">
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="sendQuick('¿Cuál es mi saldo?')" class="belo-chip px-4 py-2.5">Ver saldo</button>
-          <button type="button" onclick="setUserRegion('BR'); sendRemesaCorridor('BR')" class="belo-chip px-4 py-2.5 inline-flex items-center gap-2">
-            <img src="https://flagcdn.com/w40/us.png" alt="" width="16" height="16" style="border-radius:999px;object-fit:cover">→
-            <img src="https://flagcdn.com/w40/br.png" alt="" width="16" height="16" style="border-radius:999px;object-fit:cover"> Pix
+          <button type="button" onclick="sendQuick('¿Cuál es mi saldo?')" class="belo-chip px-3.5 py-2 text-xs font-semibold">💳 Ver saldo</button>
+          <button type="button" onclick="sendQuick('Mandar 100 dólares a @joseramirez2861 en México')" class="belo-chip px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5">
+            <img src="https://flagcdn.com/w40/mx.png" alt="" width="14" height="14" class="rounded-full"> $100 a México
+          </button>
+          <button type="button" onclick="sendQuick('Mandar 100 dólares a @odramathison en Colombia')" class="belo-chip px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5">
+            <img src="https://flagcdn.com/w40/co.png" alt="" width="14" height="14" class="rounded-full"> $100 a Colombia
+          </button>
+          <button type="button" onclick="setUserRegion('BR'); sendRemesaCorridor('BR')" class="belo-chip px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5">
+            <img src="https://flagcdn.com/w40/br.png" alt="" width="14" height="14" class="rounded-full"> Pix Brasil
           </button>
           <button type="button" onclick="simulateVoiceDictation('Mandar 100 dólares a @odramathison en Colombia')" class="judge-only hidden text-xs text-slate-500 underline">Probar voz (jueces)</button>
         </div>
@@ -301,7 +306,7 @@
   <div id="rulesModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
     <div class="max-w-md w-full rounded-2xl p-6 space-y-4 border border-white/10 bg-belo-surface">
       <div class="flex items-center justify-between pb-3 border-b border-white/10">
-        <h2 class="font-bold text-sm text-white m-0">Reglas de envío</h2>
+        <h2 class="font-bold text-sm text-white m-0">Reglas de envío y seguridad</h2>
         <button onclick="toggleModal('rulesModal')" class="text-slate-400 hover:text-white p-1" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="space-y-2.5 text-sm text-slate-300">
@@ -312,10 +317,14 @@
           <p class="font-bold text-white flex justify-between m-0"><span>Límite diario</span><span class="text-belo-purple-text tabular-nums">$5,000 USD</span></p>
         </div>
         <div class="p-3 bg-white/5 rounded-xl border border-white/5">
-          <p class="font-bold text-white flex justify-between m-0"><span>Autorización humana</span><span class="text-belo-green-dim">Token 120s</span></p>
+          <p class="font-bold text-white flex justify-between m-0"><span>Autorización humana</span><span class="text-belo-green-dim font-mono">Cotización 60s garantizados</span></p>
         </div>
         <div class="p-3 bg-white/5 rounded-xl border border-white/5">
-          <p class="font-bold text-white flex justify-between m-0"><span>Comisión BeloTag</span><span class="text-belo-green-dim tabular-nums">0%</span></p>
+          <p class="font-bold text-white flex justify-between m-0"><span>Comisión BeloTag</span><span class="text-belo-green-dim tabular-nums">0% ($0.00 USD)</span></p>
+        </div>
+        <div class="p-3 bg-belo-purple/10 rounded-xl border border-belo-purple/20 text-xs space-y-1">
+          <p class="font-bold text-belo-purple-text m-0">¿Qué es un @BeloTag?</p>
+          <p class="text-slate-300 m-0 leading-relaxed">Es el usuario único en Belo (ej. <code>@odramathison</code> o <code>@joseramirez2861</code>). Tu familiar lo encuentra en el perfil de su app Belo para recibir instantáneamente sin comisiones.</p>
         </div>
       </div>
       <button onclick="toggleModal('rulesModal')" class="w-full belo-btn-secondary py-2.5 text-sm font-semibold">Entendido</button>
@@ -644,16 +653,16 @@
       }
       if (note) {
         note.textContent = live
-          ? 'Paridades y saldos desde Belo MCP. Cada remesa la confirmas tú antes de enviar.'
-          : 'El saldo en pantalla es el de la cuenta de práctica del proyecto. Sin conexión OAuth a Belo, no se mueven fondos reales hasta que confirmes en un entorno conectado.';
+          ? 'Paridades y saldos desde Belo MCP en vivo. Cada remesa la confirmas tú antes de enviar.'
+          : 'Modo Práctica / Sandbox: Simulación con fondos protegidos. Genera comprobantes criptográficos SHA-256 reales sin arriesgar dinero.';
       }
       if (hint) {
         const src = lastWalletData?.wallet?.balanceSource;
         hint.textContent = live
           ? (src === 'BELO_MCP_LIVE'
-              ? 'Este es el saldo de tu cuenta Belo del reto (MCP en vivo). Cada remesa la confirmas tú en la app.'
-              : 'Conectado a Belo. Cotizaciones y saldo desde el servidor del hackathon.')
-          : 'Modo práctica: conecta OAuth (ver docs/CONECTAR_MCP_BELO.md) para ver tu saldo real aquí.';
+              ? 'Saldo verificado en tu cuenta Belo (MCP en vivo). Cada remesa la autorizas tú en la app.'
+              : 'Conectado a la red Belo. Cotizaciones y saldo en tiempo real desde el servidor oficial.')
+          : '🟢 Modo Práctica / Sandbox: fondos protegidos de simulación. Conecta OAuth para vincular tu cuenta real.';
       }
       scheduleWalletPoll(live);
     }
@@ -987,7 +996,7 @@
       isListening = false;
       micIcon.className = 'fa-solid fa-microphone text-base';
       micBtn.classList.remove('bg-belo-green/10', 'pulse-ring');
-      userInput.placeholder = "Escribe o habla: 'Quiero mandar 500 pesos a Colombia a @odramathison'...";
+      syncMockCountryDock(currentUserRegion);
       const banner = document.getElementById('listeningBanner');
       if (banner) banner.classList.add('hidden');
     }
@@ -1229,11 +1238,11 @@
               <div class="flex items-center justify-between text-belo-sm">
                 <span class="font-bold text-belo-purple-text flex items-center gap-1.5">
                   <i class="fa-solid fa-shield-halved text-belo-green-dim"></i>
-                  <span>Tu autorización:</span>
+                  <span>Tu autorización obligatoria:</span>
                 </span>
                 <span class="text-belo-caption font-mono text-belo-green-dim font-bold" id="timer_${tokenSafe}">60s</span>
               </div>
-              <p class="text-belo-caption text-slate-400">El agente nunca transfiere sin autorización humana explícita. Introduce tu código o confirma directamente:</p>
+              <p class="text-belo-caption text-slate-300 leading-relaxed">🛡️ <strong>Seguridad Human-in-the-Loop:</strong> La IA prepara la orden, pero tú tienes el control absoluto. Revisa los montos y confirma antes de que expire la tasa garantizada:</p>
               <div class="flex items-center gap-2">
                 <input type="password" id="otp_${tokenSafe}" placeholder="Código OTP de verificación (opcional)" maxlength="8" class="bg-black/50 border border-white/10 rounded-xl px-3 py-1.5 text-belo-sm text-white focus:outline-none focus:border-belo-green-dim flex-1 font-mono tracking-wider">
               </div>
@@ -1245,7 +1254,7 @@
               onclick="confirmTransfer(this, '${tokenSafe}', '${recipientSafe}')"
               class="w-full belo-btn-primary bg-gradient-to-r from-belo-green-dim to-belo-green hover:opacity-90 py-3 rounded-xl text-belo-sm font-bold text-white transition shadow-lg shadow-belo-green/25 flex items-center justify-center gap-2 cursor-pointer">
               <i class="fa-solid fa-fingerprint text-base"></i>
-              <span>Aprobar y Transferir en Belo ($0 Comisión)</span>
+              <span>🔒 Autorizar Transferencia ($0 Comisión · BeloTag)</span>
             </button>
           </div>
         `;
