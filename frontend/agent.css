@@ -1,0 +1,508 @@
+/**
+ * BeloBridge Agent — visual del mock (dark neon + Sol AI)
+ * Conserva tokens Belo; layout tipo captura del pitch.
+ */
+@import url("./design-system/tokens.css");
+
+:root {
+  --mock-bg: #07090f;
+  --mock-panel: #12141c;
+  --mock-elevated: #181b26;
+  --mock-border: rgba(255, 255, 255, 0.08);
+  --mock-text: #f4f6fb;
+  --mock-muted: #9aa3b5;
+  --mock-purple: #c44dff;
+  --mock-cyan: #00f0c8;
+  --mock-green: #00ffb2;
+  --mock-radius: 1rem;
+  --mock-glow-purple: 0 0 28px rgba(196, 77, 255, 0.35);
+  --mock-glow-cyan: 0 0 28px rgba(0, 240, 200, 0.3);
+}
+
+body.belo-app.belo-theme-mock {
+  margin: 0;
+  min-height: 100dvh;
+  background:
+    radial-gradient(900px 420px at 15% -10%, rgba(196, 77, 255, 0.16), transparent 55%),
+    radial-gradient(800px 380px at 90% 0%, rgba(0, 240, 200, 0.12), transparent 50%),
+    var(--mock-bg);
+  color: var(--mock-text);
+  font-family: var(--belo-font-sans, Inter, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+
+body.belo-theme-mock .tabular-nums,
+body.belo-theme-mock .tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+#appFrame {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-width: 72rem;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* —— Header Sol AI | Brand | Sol AI —— */
+.mock-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem 0.6rem;
+  flex-shrink: 0;
+}
+
+.mock-sol {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--mock-muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mock-sol--left { justify-self: start; }
+.mock-sol--right { justify-self: end; flex-direction: row-reverse; }
+
+.mock-wave {
+  width: 72px;
+  height: 22px;
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
+  opacity: 0.95;
+}
+
+.mock-wave--purple {
+  background: linear-gradient(90deg, transparent, rgba(196, 77, 255, 0.15), transparent);
+  box-shadow: var(--mock-glow-purple);
+}
+
+.mock-wave--cyan {
+  background: linear-gradient(90deg, transparent, rgba(0, 240, 200, 0.15), transparent);
+  box-shadow: var(--mock-glow-cyan);
+}
+
+.mock-wave svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mock-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-decoration: none;
+  color: var(--mock-text);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: -0.03em;
+}
+
+.mock-brand img {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  box-shadow: 0 0 18px rgba(107, 0, 249, 0.45);
+}
+
+.mock-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  grid-column: 3;
+  justify-self: end;
+}
+
+.mock-icon-btn {
+  min-width: 2.35rem;
+  min-height: 2.35rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--mock-border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--mock-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.mock-icon-btn:hover {
+  color: var(--mock-text);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* —— Wallet compact —— */
+.mock-wallet {
+  margin: 0 1rem 0.55rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--mock-radius);
+  border: 1px solid var(--mock-border);
+  background: rgba(18, 20, 28, 0.9);
+  flex-shrink: 0;
+}
+
+.mock-wallet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.mock-wallet-label {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--mock-muted);
+  font-weight: 600;
+}
+
+.mock-wallet-balance {
+  margin: 0.1rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.mock-wallet-local {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--mock-muted);
+}
+
+.mock-wallet-local strong {
+  color: var(--mock-green);
+  font-weight: 650;
+}
+
+/* —— Hero fee card (mock) —— */
+.mock-fee-card {
+  margin: 0.25rem 1rem 0.75rem;
+  padding: 1.1rem 1.15rem 0.95rem;
+  border-radius: 1.15rem;
+  position: relative;
+  background: linear-gradient(180deg, #161925, #10131b);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 0 40px rgba(196, 77, 255, 0.18),
+    0 0 48px rgba(0, 240, 200, 0.12);
+  flex-shrink: 0;
+}
+
+.mock-fee-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(105deg, var(--mock-purple), transparent 42%, var(--mock-cyan));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.mock-fee-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.mock-fee-title em {
+  font-style: normal;
+  color: var(--mock-green);
+}
+
+.mock-fee-sub {
+  margin: 0.35rem 0 0.75rem;
+  color: var(--mock-muted);
+  font-size: 0.9rem;
+}
+
+.mock-fee-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 255, 178, 0.35);
+  background: rgba(0, 255, 178, 0.08);
+  color: var(--mock-green);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* —— Chat —— */
+#chatContainer {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.5rem 1rem 1rem;
+  scroll-pb: 1rem;
+}
+
+body.belo-theme-mock .glass {
+  background: rgba(24, 27, 38, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--mock-border);
+  box-shadow: none;
+}
+
+body.belo-theme-mock .belo-btn-primary {
+  background: linear-gradient(90deg, #6b00f9, #00df8f);
+  color: #fff;
+  border: 0;
+  box-shadow: 0 0 20px rgba(107, 0, 249, 0.28);
+  border-radius: 0.9rem;
+  font-weight: 650;
+}
+
+body.belo-theme-mock .belo-btn-secondary {
+  background: rgba(107, 0, 249, 0.12);
+  color: #e8d5ff;
+  border: 1px solid rgba(196, 168, 255, 0.35);
+  border-radius: 0.9rem;
+}
+
+body.belo-theme-mock .belo-chip {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--mock-border);
+  color: var(--mock-text);
+  border-radius: 0.85rem;
+}
+
+body.belo-theme-mock .belo-badge-live {
+  background: rgba(0, 255, 178, 0.1);
+  color: var(--mock-green);
+  border-color: rgba(0, 255, 178, 0.3);
+}
+
+.mock-welcome {
+  max-width: 36rem;
+  padding: 0.95rem 1rem;
+  border-radius: 1rem;
+  background: rgba(24, 27, 38, 0.95);
+  border: 1px solid var(--mock-border);
+}
+
+.mock-welcome h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.mock-welcome p {
+  margin: 0 0 0.75rem;
+  color: var(--mock-muted);
+  font-size: 0.92rem;
+}
+
+/* —— Input + countries —— */
+.mock-composer {
+  flex-shrink: 0;
+  padding: 0.55rem 1rem 0.35rem;
+  border-top: 1px solid var(--mock-border);
+  background: rgba(7, 9, 15, 0.92);
+}
+
+.mock-input-row {
+  display: flex;
+  gap: 0.55rem;
+  align-items: stretch;
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+.mock-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.mock-input {
+  width: 100%;
+  border: 1px solid var(--mock-border);
+  border-radius: 0.95rem;
+  background: var(--mock-elevated);
+  color: var(--mock-text);
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.85rem 2.7rem 0.85rem 0.95rem;
+}
+
+.mock-input:focus {
+  outline: none;
+  border-color: rgba(196, 77, 255, 0.55);
+  box-shadow: 0 0 0 3px rgba(196, 77, 255, 0.15);
+}
+
+.mock-input::placeholder {
+  color: #6b7285;
+}
+
+.mock-countries {
+  display: flex;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.75rem 0.75rem max(0.85rem, env(safe-area-inset-bottom));
+  overflow-x: auto;
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+.mock-country {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mock-muted);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 4.25rem;
+  padding: 0.35rem 0.25rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 650;
+  border-radius: 0.85rem;
+  transition: transform 160ms ease, color 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.mock-country .flag {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--mock-border);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.mock-country .flag img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mock-dest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.35rem auto 0;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--mock-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--mock-muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  max-width: 56rem;
+}
+
+.mock-dest-chip img {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+.mock-dest-chip strong {
+  color: var(--mock-text);
+  font-weight: 700;
+}
+
+.mock-country.is-active,
+.mock-country:hover {
+  color: var(--mock-text);
+}
+
+.mock-country.is-active .flag,
+.mock-country:hover .flag {
+  transform: scale(1.08);
+  border-color: rgba(0, 255, 178, 0.45);
+  box-shadow: 0 0 18px rgba(0, 255, 178, 0.25);
+}
+
+.mock-country.is-active {
+  background: rgba(0, 255, 178, 0.06);
+  border-color: rgba(0, 255, 178, 0.2);
+}
+
+.mock-float {
+  border: 1px solid rgba(0, 255, 178, 0.25) !important;
+  background: rgba(18, 20, 28, 0.96) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;
+}
+
+.belo-float-above-input {
+  bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  .belo-float-above-input {
+    bottom: 8rem;
+  }
+}
+
+/* Modals */
+body.belo-theme-mock .ag-modal-panel,
+body.belo-theme-mock #paridadesModal > div,
+body.belo-theme-mock #rulesModal > div,
+body.belo-theme-mock #mcpModal > div {
+  background: #141722;
+  border: 1px solid var(--mock-border);
+  color: var(--mock-text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@media (max-width: 640px) {
+  .mock-sol span { display: none; }
+  .mock-wave { width: 48px; }
+  .mock-header { padding-inline: 0.75rem; }
+  .mock-fee-card, .mock-wallet { margin-inline: 0.75rem; }
+  #chatContainer { padding-inline: 0.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mock-country .flag { transition: none; }
+}

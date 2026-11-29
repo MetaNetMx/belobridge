@@ -1,6 +1,7 @@
 # DESIGN.md — BeloBridge Landing (Belo Light Trust)
 
-Mode: **Persuade** · Surface: `/` (marketing) · Operate UI remains `/app` (dark chat).
+Mode: **Persuade** · Surface: `/` (marketing, Light Trust).
+Operate UI: `/app` — dark neon mock (Sol AI waveforms, fee card, country dock) + Belo DS tokens; all agent functions preserved.
 
 ## World
 

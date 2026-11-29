@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-  <title>BeloBridge · Agente Autónomo de Remesas y Pagos Transfronterizos</title>
+  <title>BeloBridge · Agente de Remesas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/static/design-system/components.css">
   <link rel="stylesheet" href="/static/design-system/typography.css">
   <link rel="stylesheet" href="/static/design-system/device.css">
+  <link rel="stylesheet" href="/static/agent.css">
   <script src="/static/device-layout.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
@@ -30,12 +31,12 @@
               'purple-soft': '#C4A8FF',
               'purple-text': '#E8D5FF',
               navy: '#0D1E44',
-              ink: '#0A0E1A',
-              surface: '#121A2E',
-              elevated: '#161B2E',
+              ink: '#07090F',
+              surface: '#12141C',
+              elevated: '#181B26',
               green: '#00FFB2',
               'green-dim': '#00DF8F',
-              cyan: '#0070F3'
+              cyan: '#00F0C8'
             }
           },
           fontSize: {
@@ -46,9 +47,7 @@
             'belo-xl': ['1.375rem', { lineHeight: '1.3' }],
             'belo-2xl': ['1.625rem', { lineHeight: '1.25' }]
           },
-          borderRadius: {
-            belo: '1.25rem'
-          },
+          borderRadius: { belo: '1rem' },
           boxShadow: {
             'belo-purple': '0 0 25px -5px rgba(107, 0, 249, 0.4)',
             'belo-green': '0 0 25px -5px rgba(0, 255, 178, 0.35)'
@@ -60,284 +59,231 @@
   <link rel="icon" href="/static/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
-    .glass {
-      background: var(--belo-glass);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--belo-border-subtle);
-    }
-    .glow-purple { box-shadow: var(--belo-shadow-purple); }
-    .glow-green { box-shadow: var(--belo-shadow-green); }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .pulse-ring { animation: belo-pulse-ring 2s var(--belo-ease, ease) infinite; }
-    /* Móvil: chat visible (flex min-h-0) + saldo colapsable */
-    #appFrame { flex: 1 1 0%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-    .belo-float-above-input {
-      bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
-    }
-    @media (min-width: 640px) {
-      .belo-float-above-input { bottom: 5.5rem; }
-    }
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   </style>
 </head>
-<body class="belo-app bg-belo-ink text-slate-100 flex flex-col h-[100dvh] max-h-[100dvh] overscroll-y-contain overflow-hidden font-sans">
+<body class="belo-app belo-theme-mock dark flex flex-col h-[100dvh] max-h-[100dvh] overscroll-y-contain overflow-hidden font-sans">
 
-  <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-[calc(100%-2rem)]"></div>
 
   <div id="appFrame">
-  <!-- Saldo (colapsable en móvil para dejar sitio al chat) -->
-  <div id="walletStrip" class="wallet-collapsed shrink-0 px-3 sm:px-6 py-2 sm:py-3.5 border-b border-belo-green/20 bg-belo-surface/95 sm:bg-gradient-to-b sm:from-belo-surface sm:to-belo-ink">
-    <button type="button" id="walletStripToggle" class="belo-device-mobile-only w-full items-center justify-between gap-2 text-left py-1" onclick="toggleWalletStrip()" aria-expanded="false" aria-controls="walletStripBody">
-      <span class="flex items-center gap-2 min-w-0 flex-1">
-        <span id="walletLivePillCompact" class="hidden text-belo-caption px-1.5 py-0.5 rounded-full border border-belo-green/40 text-belo-green-dim font-semibold shrink-0">En vivo</span>
-        <span class="font-bold text-white text-belo-lg truncate" id="walletUsdtTextCompact">Saldo…</span>
-        <span id="walletTagCompact" class="text-belo-caption text-slate-500 truncate shrink-0"></span>
-      </span>
-      <span class="text-belo-caption text-belo-purple-text font-semibold shrink-0" id="walletToggleLabel">Ver detalle ▾</span>
-    </button>
-    <div id="walletStripBody" class="wallet-strip-details max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3 mt-0 sm:mt-0">
-      <div class="tabular-nums min-w-0 flex-1 max-sm:mt-2 sm:mt-0">
-        <div class="flex flex-wrap items-center gap-2 mb-1 max-sm:hidden sm:flex">
-          <span id="walletLivePill" class="hidden text-belo-caption px-2 py-0.5 rounded-full border border-belo-green/40 bg-belo-green/10 text-belo-green-dim font-semibold inline-flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-belo-green-dim pulse-ring shrink-0" aria-hidden="true"></span>
-            En tiempo real
-          </span>
-          <span id="walletTag" class="text-belo-caption text-slate-500 truncate"></span>
+    <header class="mock-header">
+      <div class="mock-sol mock-sol--left" aria-hidden="true">
+        <div class="mock-wave mock-wave--purple">
+          <svg viewBox="0 0 120 28" preserveAspectRatio="none">
+            <path d="M0 14 Q10 4 20 14 T40 14 T60 14 T80 14 T100 14 T120 14" fill="none" stroke="#C44DFF" stroke-width="2.2" opacity="0.9"/>
+            <path d="M0 18 Q10 10 20 18 T40 18 T60 18 T80 18 T100 18 T120 18" fill="none" stroke="#C44DFF" stroke-width="1.4" opacity="0.45"/>
+          </svg>
         </div>
-        <p class="text-belo-caption text-slate-400" id="walletPrimaryLabel">Tu saldo en Belo</p>
-        <p class="font-bold text-white text-belo-xl sm:text-3xl tracking-tight" id="walletUsdtText">Cargando…</p>
-        <p class="text-belo-sm text-slate-400 mt-1 max-sm:text-belo-caption" id="walletSecondaryLine">
-          <span id="walletLocalLabel">En tu moneda local</span>:
-          <span class="text-belo-green-dim font-semibold" id="walletMxnText">—</span>
-        </p>
-        <div id="walletExtraBalances" class="flex flex-wrap gap-1.5 mt-2 empty:hidden max-sm:max-h-16 overflow-y-auto" aria-label="Otros saldos"></div>
-        <p class="text-belo-caption text-slate-600 mt-1.5 max-sm:hidden sm:block" id="walletUpdatedAt" aria-live="polite"></p>
+        <span>Sol AI</span>
       </div>
-      <button type="button" onclick="loadWalletBalance(true)" class="shrink-0 belo-btn-secondary px-3 py-2 text-belo-sm self-start max-sm:w-full max-sm:justify-center" title="Actualizar saldo desde Belo">
-        <i class="fa-solid fa-rotate"></i><span class="ml-1">Actualizar</span>
-      </button>
-    </div>
-    <p class="wallet-strip-hint max-w-4xl mx-auto text-belo-caption text-slate-500 mt-2 sm:mt-3 max-sm:hidden sm:block" id="walletModeHint">Consultando conexión con Belo…</p>
-  </div>
 
-  <!-- Barra de confianza (solo escritorio; en móvil el chat va primero) -->
-  <div class="belo-device-desktop-only bg-gradient-to-r from-belo-purple/20 via-belo-surface to-belo-green/10 border-b border-white/5 px-3 sm:px-5 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
-    <div class="flex flex-wrap items-center gap-1.5 sm:gap-3 min-w-0">
-      <span class="belo-badge-live text-belo-caption sm:text-belo-sm truncate max-w-[9.5rem] sm:max-w-none">0% comisión</span>
-      <span id="ratesLiveBadge" class="text-belo-caption px-2 py-0.5 rounded-full border border-white/10 text-slate-400 truncate max-w-[8rem] sm:max-w-none">Cargando…</span>
-    </div>
-    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-      <button type="button" onclick="toggleModal('paridadesModal')" class="text-belo-caption sm:text-belo-base text-belo-purple-text hover:text-white font-semibold flex items-center gap-1">
-        <i class="fa-solid fa-coins text-belo-green-dim"></i>
-        <span class="hidden sm:inline">Tipos de cambio</span><span class="sm:hidden">Cambio</span>
-      </button>
-      <button type="button" onclick="toggleModal('rulesModal')" class="text-belo-caption sm:text-belo-sm text-slate-400 hover:text-white p-1.5" aria-label="Ayuda">
-        <i class="fa-solid fa-circle-question text-belo-purple-soft"></i>
-      </button>
-      <button type="button" onclick="toggleModal('mcpModal')" class="judge-only hidden text-belo-sm text-belo-green-dim font-semibold flex items-center gap-1">
-        <i class="fa-solid fa-microchip"></i> Inspector MCP
-      </button>
-    </div>
-  </div>
-
-  <!-- Header compacto en móvil -->
-  <header class="belo-device-desktop-only glass px-3 sm:px-6 py-2 sm:py-4 flex items-center justify-between gap-2 border-b border-white/10 shrink-0">
-    <div class="flex items-center gap-2 min-w-0 flex-1">
-      <a href="/" class="shrink-0" title="Volver a la landing">
-        <img src="/static/assets/belobridge-mark.svg" width="40" height="40" alt="BeloBridge" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl shadow-belo-purple" />
+      <a class="mock-brand" href="/" title="Volver a la landing">
+        <img src="/static/assets/belobridge-mark.svg" width="34" height="34" alt="">
+        <span>BeloBridge</span>
       </a>
-      <div class="min-w-0">
-        <h1 class="text-belo-lg sm:text-belo-2xl text-white tracking-tight font-bold truncate">BeloBridge</h1>
-        <p class="hidden sm:block text-belo-sm text-slate-300 font-medium">Remesas con voz · Tú autorizas</p>
+
+      <div class="mock-sol mock-sol--right" style="grid-column:3; justify-self:end; display:flex; align-items:center; gap:0.5rem;">
+        <div class="mock-tools">
+          <button type="button" class="mock-icon-btn" onclick="toggleModal('paridadesModal')" title="Tipos de cambio" aria-label="Tipos de cambio">
+            <i class="fa-solid fa-coins"></i>
+          </button>
+          <button type="button" class="mock-icon-btn" onclick="toggleModal('rulesModal')" aria-label="Ayuda">
+            <i class="fa-solid fa-circle-question"></i>
+          </button>
+          <button type="button" onclick="toggleModal('mcpModal')" class="judge-only hidden mock-icon-btn" aria-label="Inspector MCP">
+            <i class="fa-solid fa-microchip"></i>
+          </button>
+        </div>
+        <div class="mock-wave mock-wave--cyan belo-device-desktop-only" aria-hidden="true">
+          <svg viewBox="0 0 120 28" preserveAspectRatio="none">
+            <path d="M0 14 Q10 22 20 14 T40 14 T60 14 T80 14 T100 14 T120 14" fill="none" stroke="#00F0C8" stroke-width="2.2" opacity="0.9"/>
+            <path d="M0 10 Q10 18 20 10 T40 10 T60 10 T80 10 T100 10 T120 10" fill="none" stroke="#00F0C8" stroke-width="1.4" opacity="0.45"/>
+          </svg>
+        </div>
+        <span class="belo-device-desktop-only">Sol AI</span>
       </div>
-      <span class="belo-badge-live hidden md:inline-flex text-belo-caption shrink-0">
-        Belo · Sol AI
-      </span>
-    </div>
+    </header>
 
-    <div class="flex items-center gap-1.5 sm:gap-3 text-belo-sm shrink-0">
-      <!-- Selector Regional de Voz Soberana -->
-      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-belo-purple/10 border border-belo-purple/30 text-belo-sm shadow-sm">
-        <i class="fa-solid fa-earth-americas text-belo-green-dim text-belo-sm"></i>
-        <label for="userRegionSelect" class="text-belo-caption text-belo-purple-text hidden md:inline font-medium">Acento:</label>
-        <select id="userRegionSelect" onchange="setUserRegion(this.value)" class="bg-transparent text-slate-200 text-belo-sm font-semibold focus:outline-none cursor-pointer">
-          <option value="MX" class="bg-belo-elevated text-slate-200">🇲🇽 México</option>
-          <option value="AR" class="bg-belo-elevated text-slate-200">🇦🇷 Argentina</option>
-          <option value="CO" class="bg-belo-elevated text-slate-200">🇨🇴 Colombia</option>
-          <option value="VE" class="bg-belo-elevated text-slate-200">🇻🇪 Venezuela</option>
-          <option value="PE" class="bg-belo-elevated text-slate-200">🇵🇪 Perú</option>
-        </select>
-      </div>
-
-      <button onclick="toggleModal('mcpModal')" class="advanced-only hidden belo-btn-secondary px-2.5 py-1.5 text-belo-sm flex items-center gap-1.5 cursor-pointer">
-        <i class="fa-solid fa-microchip"></i>
-        <span class="hidden sm:inline">Técnico</span>
-      </button>
-      <a href="https://github.com/MetaNetMx/belobridge" target="_blank" class="advanced-only hidden px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 transition border border-white/10 flex items-center gap-1.5 text-slate-300 text-belo-sm">
-        <i class="fa-brands fa-github text-sm"></i>
-        <span class="hidden sm:inline">GitHub</span>
-      </a>
-    </div>
-  </header>
-
-  <!-- Móvil: país/voz en una línea -->
-  <div class="belo-device-mobile-only shrink-0 px-3 py-2 flex items-center justify-between gap-2 border-b border-white/5 bg-belo-surface/60">
-    <span class="text-belo-sm font-semibold text-white truncate">BeloBridge · Remesas</span>
-    <label class="sr-only" for="userRegionSelectMobile">Tu país / voz</label>
-    <select id="userRegionSelectMobile" onchange="setUserRegion(this.value); const d=document.getElementById('userRegionSelect'); if(d) d.value=this.value;" class="bg-belo-elevated border border-white/10 rounded-xl px-2 py-2 text-belo-sm font-semibold text-slate-100 max-w-[9.5rem]">
-      <option value="MX">🇲🇽 México</option>
-      <option value="CO">🇨🇴 Colombia</option>
-      <option value="AR">🇦🇷 Argentina</option>
-      <option value="VE">🇻🇪 Venezuela</option>
-      <option value="PE">🇵🇪 Perú</option>
+    <!-- Hidden selects kept for existing JS -->
+    <select id="userRegionSelect" class="sr-only" onchange="setUserRegion(this.value)" aria-hidden="true" tabindex="-1">
+      <option value="MX" selected>México</option>
+      <option value="AR">Argentina</option>
+      <option value="CO">Colombia</option>
+      <option value="VE">Venezuela</option>
+      <option value="PE">Perú</option>
     </select>
-  </div>
+    <select id="userRegionSelectMobile" class="sr-only" onchange="setUserRegion(this.value)" aria-hidden="true" tabindex="-1">
+      <option value="MX" selected>México</option>
+      <option value="CO">Colombia</option>
+      <option value="AR">Argentina</option>
+      <option value="VE">Venezuela</option>
+      <option value="PE">Perú</option>
+    </select>
 
-  <!-- Chat (área con scroll; min-h-0 evita que desaparezca en móvil) -->
-  <main class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-3 sm:p-6 space-y-3 max-w-4xl w-full mx-auto text-belo-base scroll-pb-4" id="chatContainer">
-    
-    <!-- Welcome Message -->
-    <div class="flex gap-2 sm:gap-3 max-w-2xl" id="welcomeBlock">
-      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-belo-purple/30 border border-belo-purple/30 flex items-center justify-center shrink-0 text-belo-purple-text belo-device-desktop-only">
-        <i class="fa-solid fa-robot"></i>
-      </div>
-      <div class="space-y-2 min-w-0 flex-1">
-        <div class="glass p-3 sm:p-6 rounded-2xl rounded-tl-none text-belo-sm sm:text-belo-lg space-y-2 text-slate-100">
-          <p class="font-semibold text-belo-lg sm:text-belo-xl text-white leading-snug">👋 Te ayudo a mandar <strong>remesas</strong>.</p>
-          <p class="leading-relaxed text-slate-200 text-belo-sm sm:text-belo-base belo-device-desktop-only"><strong class="text-white">Escribe abajo</strong> o <strong class="text-white">Hablar mi remesa</strong>. <strong class="text-belo-green">Tú confirmas</strong> cada envío.</p>
-          <p class="text-belo-sm text-slate-300 belo-device-mobile-only">Escribe en el cuadro de abajo o elige un país.</p>
-          
-          <div class="hidden sm:grid grid-cols-2 gap-3 text-belo-base pt-1">
-            <div class="p-3 bg-belo-green/10 rounded-xl border border-belo-green/20 space-y-1">
-              <p class="font-bold text-belo-green text-base"><i class="fa-solid fa-hand-pointer mr-1"></i> Tú decides</p>
-              <p class="text-slate-200">Ningún peso se mueve sin tu autorización.</p>
+    <!-- Wallet (funciones existentes, UI compacta) -->
+    <div id="walletStrip" class="mock-wallet wallet-collapsed">
+      <button type="button" id="walletStripToggle" class="belo-device-mobile-only w-full items-center justify-between gap-2 text-left py-0.5" onclick="toggleWalletStrip()" aria-expanded="false" aria-controls="walletStripBody">
+        <span class="flex items-center gap-2 min-w-0 flex-1">
+          <span id="walletLivePillCompact" class="hidden belo-badge-live shrink-0">En vivo</span>
+          <span class="font-bold truncate tabular-nums" id="walletUsdtTextCompact">Saldo…</span>
+          <span id="walletTagCompact" class="text-xs text-slate-500 truncate shrink-0"></span>
+        </span>
+        <span class="text-xs font-semibold text-belo-purple-text shrink-0" id="walletToggleLabel">Detalle ▾</span>
+      </button>
+      <div id="walletStripBody" class="wallet-strip-details">
+        <div class="mock-wallet-row">
+          <div class="tabular-nums min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2 mb-0.5 max-sm:hidden sm:flex">
+              <span id="walletLivePill" class="hidden belo-badge-live inline-flex items-center gap-1.5">En tiempo real</span>
+              <span id="walletTag" class="text-xs text-slate-500 truncate"></span>
+              <span id="ratesLiveBadge" class="text-xs text-slate-500"></span>
             </div>
-            <div class="p-3 bg-belo-purple/10 rounded-xl border border-belo-purple/20 space-y-1">
-              <p class="font-bold text-belo-purple-text text-base"><i class="fa-solid fa-piggy-bank mr-1"></i> Sin comisión BeloTag</p>
-              <p class="text-slate-200">0% entre cuentas Belo.</p>
-            </div>
+            <p class="mock-wallet-label" id="walletPrimaryLabel">Tu saldo en Belo</p>
+            <p class="mock-wallet-balance" id="walletUsdtText">Cargando…</p>
+            <p class="mock-wallet-local" id="walletSecondaryLine">
+              <span id="walletLocalLabel">En tu moneda local</span>:
+              <strong id="walletMxnText">—</strong>
+            </p>
+            <div id="walletExtraBalances" class="flex flex-wrap gap-1.5 mt-2 empty:hidden max-sm:max-h-16 overflow-y-auto" aria-label="Otros saldos"></div>
+            <p class="text-xs text-slate-500 mt-1 max-sm:hidden sm:block" id="walletUpdatedAt" aria-live="polite"></p>
           </div>
+          <button type="button" onclick="loadWalletBalance(true)" class="belo-btn-secondary px-3 py-2 text-sm self-start" title="Actualizar saldo">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+        </div>
+        <p class="wallet-strip-hint text-xs text-slate-500 mt-2 max-sm:hidden sm:block" id="walletModeHint">Consultando conexión con Belo…</p>
+      </div>
+    </div>
 
-          <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-white/5 sm:mt-2">
-            <button 
-              id="voiceBtn_welcome"
-              type="button"
-              onclick="playVoiceWelcome('voiceBtn_welcome')"
-              class="belo-btn-secondary w-full sm:belo-btn-primary sm:w-auto text-belo-sm sm:text-belo-base px-3 py-2.5 sm:py-3 flex items-center justify-center gap-2">
-              <i class="fa-solid fa-volume-high"></i>
-              <span id="welcomeVoiceText" class="max-sm:text-belo-caption">Escuchar instrucciones</span>
-            </button>
-            <p id="activeVoiceLabel" class="text-belo-caption sm:text-belo-sm text-slate-400 hidden sm:block">Te hablamos en español de México</p>
+    <!-- Fee card del mock -->
+    <section class="mock-fee-card" aria-label="Comisión BeloTag">
+      <p class="mock-fee-title">$0.00 Comisión <em>(100% Gratis)</em></p>
+      <p class="mock-fee-sub">vía BeloTag · riel oficial Belo MCP</p>
+      <span class="mock-fee-badge"><i class="fa-solid fa-bolt"></i> &lt; 60s típico · tú autorizas</span>
+    </section>
+
+    <main class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain space-y-3 max-w-4xl w-full mx-auto text-belo-base" id="chatContainer" style="padding:0.25rem 1rem 1rem;">
+      <div class="flex gap-2 sm:gap-3 max-w-2xl" id="welcomeBlock">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-belo-purple/30 border border-belo-purple/30 flex items-center justify-center shrink-0 text-belo-purple-text belo-device-desktop-only">
+          <i class="fa-solid fa-robot"></i>
+        </div>
+        <div class="space-y-2 min-w-0 flex-1">
+          <div class="mock-welcome">
+            <h2>Te ayudo a mandar remesas</h2>
+            <p>Escribe o habla el envío. Elige un país abajo. Nada se mueve sin tu confirmación.</p>
+            <div class="flex flex-wrap gap-2 items-center">
+              <button id="voiceBtn_welcome" type="button" onclick="playVoiceWelcome('voiceBtn_welcome')" class="belo-btn-secondary text-sm px-3 py-2.5 flex items-center gap-2">
+                <i class="fa-solid fa-volume-high"></i>
+                <span id="welcomeVoiceText">Escuchar instrucciones</span>
+              </button>
+              <button type="button" onclick="toggleVoiceRecognition()" class="belo-btn-primary text-sm px-3 py-2.5 flex items-center gap-2">
+                <i class="fa-solid fa-microphone"></i> Hablar mi remesa
+              </button>
+              <p id="activeVoiceLabel" class="text-xs text-slate-400 hidden sm:block m-0">Español de México</p>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Atajos (escritorio, dentro del scroll) -->
-    <div class="belo-device-desktop-only max-w-2xl space-y-2 pb-2" id="quickActions">
-      <p class="text-belo-sm text-slate-400">Atajos:</p>
-      <div class="flex flex-wrap gap-2 text-belo-base">
-        <button type="button" onclick="toggleVoiceRecognition()" class="belo-btn-primary px-4 py-2.5 flex items-center gap-2">
-          <i class="fa-solid fa-microphone"></i> Hablar mi remesa
-        </button>
-        <button type="button" onclick="sendRemesaCorridor('MX')" class="belo-chip px-4 py-2.5">🇺🇸→🇲🇽 México</button>
-        <button type="button" onclick="sendRemesaCorridor('CO')" class="belo-chip px-4 py-2.5">🇺🇸→🇨🇴 Colombia</button>
-        <button type="button" onclick="sendRemesaCorridor('BR')" class="belo-chip px-4 py-2.5">🇺🇸→🇧🇷 PIX</button>
-        <button type="button" onclick="sendQuick('¿Cuál es mi saldo?')" class="belo-chip px-4 py-2.5">Ver saldo</button>
+      <!-- Quick actions desktop (funciones) -->
+      <div class="belo-device-desktop-only max-w-2xl space-y-2 pb-2" id="quickActions">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="sendQuick('¿Cuál es mi saldo?')" class="belo-chip px-4 py-2.5">Ver saldo</button>
+          <button type="button" onclick="setUserRegion('BR'); sendRemesaCorridor('BR')" class="belo-chip px-4 py-2.5 inline-flex items-center gap-2">
+            <img src="https://flagcdn.com/w40/us.png" alt="" width="16" height="16" style="border-radius:999px;object-fit:cover">→
+            <img src="https://flagcdn.com/w40/br.png" alt="" width="16" height="16" style="border-radius:999px;object-fit:cover"> Pix
+          </button>
+          <button type="button" onclick="simulateVoiceDictation('Mandar 100 dólares a @odramathison en Colombia')" class="judge-only hidden text-xs text-slate-500 underline">Probar voz (jueces)</button>
+        </div>
       </div>
-      <button type="button" onclick="simulateVoiceDictation('Mandar 100 dólares a @odramathison en Colombia')" class="judge-only hidden text-belo-caption text-slate-500 underline">Probar voz (jueces)</button>
-    </div>
+    </main>
 
-  </main>
+    <!-- Mobile dock hidden: countries replace it visually; keep for JS if referenced -->
+    <div id="mobileQuickDock" class="hidden" aria-hidden="true"></div>
 
-  <!-- Atajos móvil: pegados al teclado, siempre visibles -->
-  <div id="mobileQuickDock" class="belo-device-mobile-only shrink-0 border-t border-white/10 bg-belo-surface/90 px-2 py-2">
-    <div class="flex gap-2 overflow-x-auto no-scrollbar items-stretch max-w-4xl mx-auto">
-      <button type="button" onclick="toggleVoiceRecognition()" class="belo-btn-primary shrink-0 px-4 py-3 text-belo-sm flex items-center gap-2">
-        <i class="fa-solid fa-microphone"></i> Hablar
-      </button>
-      <button type="button" onclick="sendRemesaCorridor('MX')" class="belo-chip shrink-0 px-3 py-3">🇲🇽</button>
-      <button type="button" onclick="sendRemesaCorridor('CO')" class="belo-chip shrink-0 px-3 py-3">🇨🇴</button>
-      <button type="button" onclick="sendRemesaCorridor('BR')" class="belo-chip shrink-0 px-3 py-3">PIX</button>
-      <button type="button" onclick="sendQuick('¿Cuál es mi saldo?')" class="belo-chip shrink-0 px-3 py-3">Saldo</button>
-      <button type="button" onclick="toggleModal('rulesModal')" class="belo-chip shrink-0 px-3 py-3" aria-label="Ayuda">?</button>
-    </div>
-  </div>
-
-  <!-- Floating Voice Listening Banner -->
-  <div id="listeningBanner" class="hidden fixed z-50 glass border border-belo-green/50 bg-belo-surface/95 px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 max-w-lg w-[calc(100%-1.5rem)] left-1/2 -translate-x-1/2 belo-float-above-input">
-    <div class="flex items-center gap-2">
-      <span class="w-3 h-3 rounded-full bg-belo-green-dim animate-ping"></span>
-      <span class="text-belo-sm font-semibold text-belo-green-dim" id="listeningBannerText">🎙️ Escuchando... habla tu orden</span>
-    </div>
-    <div class="flex items-center gap-2 ml-auto">
-      <button type="button" onclick="stopAndSubmitVoice()" class="px-3 py-1 bg-belo-green hover:bg-belo-green-dim text-slate-950 font-bold rounded-lg text-belo-sm transition cursor-pointer">
-        Enviar
-      </button>
-      <button type="button" onclick="cancelVoiceRecognition()" class="px-2 py-1 bg-white/10 hover:bg-white/20 text-slate-300 rounded-lg text-belo-sm transition cursor-pointer">
-        ✕
-      </button>
-    </div>
-  </div>
-
-  <!-- Floating Audio Player Bar -->
-  <div id="audioPlayerBanner" class="hidden fixed z-50 glass border border-belo-purple/50 bg-belo-surface/95 px-4 py-2 rounded-2xl shadow-2xl flex items-center gap-2 max-w-lg w-[calc(100%-1.5rem)] left-1/2 -translate-x-1/2 belo-float-above-input">
-    <div class="flex items-center gap-2">
-      <i class="fa-solid fa-volume-high text-belo-green-dim animate-pulse text-sm"></i>
-      <span class="text-belo-sm font-medium text-slate-200" id="audioPlayerText">Reproduciendo voz soberana Sol AI...</span>
-    </div>
-    <button type="button" onclick="stopAudioPlayback()" class="px-2.5 py-1 bg-belo-purple/30 hover:bg-belo-purple/50 text-belo-purple-soft rounded-lg text-belo-sm transition cursor-pointer flex items-center gap-1">
-      <i class="fa-solid fa-stop text-belo-caption"></i> <span>Detener</span>
-    </button>
-  </div>
-
-  <!-- Entrada de chat fija abajo (siempre visible en móvil) -->
-  <footer id="chatFooter" class="p-2 sm:p-4 glass border-t border-white/10 shrink-0 bg-belo-ink/95 backdrop-blur-md pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-    <form id="chatForm" onsubmit="handleSend(event)" class="max-w-4xl mx-auto flex gap-2 items-stretch">
-      <div class="relative flex-1 min-w-0">
-        <input 
-          type="text" 
-          id="userInput" 
-          placeholder="Manda tu remesa aquí…" 
-          class="w-full bg-belo-surface border border-white/10 rounded-xl px-3 sm:px-4 py-3 sm:py-3.5 text-belo-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-belo-purple-soft transition pr-11 text-base"
-          autocomplete="off"
-          enterkeyhint="send"
-        >
-        <!-- Micrófono Voice-to-Remittance -->
-        <button 
-          type="button" 
-          id="micBtn" 
-          onclick="toggleVoiceRecognition()" 
-          title="Dictar por voz (Speech-to-Text)"
-          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-belo-green-dim transition p-2 rounded-lg hover:bg-white/5">
-          <i class="fa-solid fa-microphone text-base" id="micIcon"></i>
-        </button>
+    <div id="listeningBanner" class="hidden fixed z-50 mock-float px-4 py-2.5 rounded-2xl flex items-center gap-2 max-w-lg w-[calc(100%-1.5rem)] left-1/2 -translate-x-1/2 belo-float-above-input">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-belo-green-dim"></span>
+        <span class="text-sm font-semibold text-belo-green-dim" id="listeningBannerText">Escuchando… habla tu orden</span>
       </div>
+      <div class="flex items-center gap-2 ml-auto">
+        <button type="button" onclick="stopAndSubmitVoice()" class="px-3 py-1 bg-belo-green hover:bg-belo-green-dim text-slate-950 font-bold rounded-lg text-sm cursor-pointer">Enviar</button>
+        <button type="button" onclick="cancelVoiceRecognition()" class="px-2 py-1 bg-white/10 text-slate-300 rounded-lg text-sm cursor-pointer">✕</button>
+      </div>
+    </div>
 
-      <button 
-        type="submit" 
-        id="sendBtn"
-        class="belo-btn-primary px-4 sm:px-7 text-belo-sm sm:text-belo-lg flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shrink-0 min-w-[3.25rem]"
-        aria-label="Mandar mensaje">
-        <span class="max-sm:sr-only sm:inline">Mandar</span>
-        <i class="fa-solid fa-paper-plane text-belo-base"></i>
+    <div id="audioPlayerBanner" class="hidden fixed z-50 mock-float px-4 py-2 rounded-2xl flex items-center gap-2 max-w-lg w-[calc(100%-1.5rem)] left-1/2 -translate-x-1/2 belo-float-above-input">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-volume-high text-belo-green-dim text-sm"></i>
+        <span class="text-sm font-medium text-slate-200" id="audioPlayerText">Reproduciendo voz Sol AI…</span>
+      </div>
+      <button type="button" onclick="stopAudioPlayback()" class="px-2.5 py-1 bg-belo-purple/30 text-belo-purple-soft rounded-lg text-sm cursor-pointer flex items-center gap-1">
+        <i class="fa-solid fa-stop text-xs"></i> <span>Detener</span>
       </button>
-    </form>
-  </footer>
-  </div><!-- /#appFrame -->
+    </div>
 
-  <!-- Tipos de cambio (remesas desde EE.UU.) -->
-  <div id="paridadesModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
-    <div class="max-w-lg w-full glass rounded-3xl p-6 border border-white/10 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div class="mock-composer">
+      <footer id="chatFooter" class="pb-1">
+        <form id="chatForm" onsubmit="handleSend(event)" class="mock-input-row">
+          <div class="mock-input-wrap">
+            <input type="text" id="userInput" placeholder="Ej: Envía $200 USD a México" class="mock-input" autocomplete="off" enterkeyhint="send">
+            <button type="button" id="micBtn" onclick="toggleVoiceRecognition()" title="Dictar por voz" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-belo-green-dim transition p-2 rounded-lg">
+              <i class="fa-solid fa-microphone text-base" id="micIcon"></i>
+            </button>
+          </div>
+          <button type="submit" id="sendBtn" class="belo-btn-primary px-4 sm:px-6 flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0 min-w-[3.25rem]" aria-label="Mandar mensaje">
+            <span class="max-sm:sr-only sm:inline">Mandar</span>
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
+      </footer>
+
+      <p class="mock-dest-chip" id="mockDestChip" aria-live="polite">
+        <img src="https://flagcdn.com/w40/us.png" alt="" width="18" height="18">
+        <span>Envías desde EE.UU. →</span>
+        <img id="mockDestFlag" src="https://flagcdn.com/w40/mx.png" alt="" width="18" height="18">
+        <strong id="mockDestName">México</strong>
+      </p>
+      <nav class="mock-countries no-scrollbar" aria-label="País destino">
+        <button type="button" class="mock-country is-active" data-region="MX" data-flag="mx" onclick="setUserRegion('MX'); sendRemesaCorridor('MX')">
+          <span class="flag"><img src="https://flagcdn.com/w80/mx.png" alt="México" width="44" height="44" loading="lazy"></span>
+          <span>México</span>
+        </button>
+        <button type="button" class="mock-country" data-region="AR" data-flag="ar" onclick="setUserRegion('AR'); sendRemesaCorridor('AR')">
+          <span class="flag"><img src="https://flagcdn.com/w80/ar.png" alt="Argentina" width="44" height="44" loading="lazy"></span>
+          <span>Argentina</span>
+        </button>
+        <button type="button" class="mock-country" data-region="CO" data-flag="co" onclick="setUserRegion('CO'); sendRemesaCorridor('CO')">
+          <span class="flag"><img src="https://flagcdn.com/w80/co.png" alt="Colombia" width="44" height="44" loading="lazy"></span>
+          <span>Colombia</span>
+        </button>
+        <button type="button" class="mock-country" data-region="VE" data-flag="ve" onclick="setUserRegion('VE'); sendRemesaCorridor('VE')">
+          <span class="flag"><img src="https://flagcdn.com/w80/ve.png" alt="Venezuela" width="44" height="44" loading="lazy"></span>
+          <span>Venezuela</span>
+        </button>
+        <button type="button" class="mock-country" data-region="PE" data-flag="pe" onclick="setUserRegion('PE'); sendRemesaCorridor('PE')">
+          <span class="flag"><img src="https://flagcdn.com/w80/pe.png" alt="Perú" width="44" height="44" loading="lazy"></span>
+          <span>Perú</span>
+        </button>
+        <button type="button" class="mock-country" data-region="BR" data-flag="br" onclick="setUserRegion('BR'); sendRemesaCorridor('BR')">
+          <span class="flag"><img src="https://flagcdn.com/w80/br.png" alt="Brasil" width="44" height="44" loading="lazy"></span>
+          <span>Brasil</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="paridadesModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+    <div class="max-w-lg w-full rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto border border-white/10 bg-belo-surface">
       <div class="flex items-center justify-between">
-        <h2 class="belo-heading-lg text-white">Tipos de cambio</h2>
+        <h2 class="text-lg font-bold text-white m-0">Tipos de cambio</h2>
         <button type="button" onclick="toggleModal('paridadesModal')" class="text-slate-400 hover:text-white p-2" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <p class="text-belo-sm text-slate-300">Referencia para remesas en dólares (1 USD digital ≈ moneda local). Los montos finales los confirma el agente en el chat.</p>
-      <p id="paridadesModeNote" class="text-belo-caption text-slate-400"></p>
+      <p class="text-sm text-slate-300 m-0">Referencia 1 USD ≈ moneda local. El agente confirma el monto final.</p>
+      <p id="paridadesModeNote" class="text-xs text-slate-400 m-0"></p>
       <div class="overflow-x-auto">
-        <table class="w-full text-belo-sm sm:text-belo-base text-left border-collapse">
+        <table class="w-full text-sm text-left border-collapse">
           <thead>
             <tr class="text-slate-400 border-b border-white/10">
               <th class="py-2 pr-2">País</th>
@@ -348,158 +294,46 @@
           <tbody id="paridadesTableBody" class="tabular-nums text-slate-100"></tbody>
         </table>
       </div>
-      <button type="button" onclick="toggleModal('paridadesModal')" class="w-full belo-btn-primary py-3 text-belo-base">Entendido</button>
+      <button type="button" onclick="toggleModal('paridadesModal')" class="w-full belo-btn-primary py-3">Entendido</button>
     </div>
   </div>
 
-  <!-- Modal de Políticas de Banca Agéntica -->
-  <div id="rulesModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
-    <div class="max-w-md w-full glass rounded-3xl p-6 border border-white/10 space-y-4 shadow-2xl relative">
+  <div id="rulesModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+    <div class="max-w-md w-full rounded-2xl p-6 space-y-4 border border-white/10 bg-belo-surface">
       <div class="flex items-center justify-between pb-3 border-b border-white/10">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-shield-halved text-belo-green-dim text-lg"></i>
-          <h2 class="font-bold text-sm text-white">Gobernanza y Reglas de Banca Agéntica</h2>
-        </div>
-        <button onclick="toggleModal('rulesModal')" class="text-slate-400 hover:text-white p-1">
-          <i class="fa-solid fa-xmark text-base"></i>
-        </button>
+        <h2 class="font-bold text-sm text-white m-0">Reglas de envío</h2>
+        <button onclick="toggleModal('rulesModal')" class="text-slate-400 hover:text-white p-1" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
       </div>
-
-      <div class="space-y-2.5 text-belo-sm text-slate-300">
-        <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
-          <p class="font-bold text-white flex items-center justify-between">
-            <span>🛡️ Límite por Transacción:</span>
-            <span class="text-belo-green-dim font-mono font-semibold">$1,000.00 USD</span>
-          </p>
-          <p class="text-belo-sm text-slate-400">Ningún usuario o agente autónomo puede solicitar remesas superiores a este tope sin verificación Tier 2.</p>
+      <div class="space-y-2.5 text-sm text-slate-300">
+        <div class="p-3 bg-white/5 rounded-xl border border-white/5">
+          <p class="font-bold text-white flex justify-between m-0"><span>Límite por transacción</span><span class="text-belo-green-dim tabular-nums">$1,000 USD</span></p>
         </div>
-
-        <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
-          <p class="font-bold text-white flex items-center justify-between">
-            <span>📅 Límite Diario Acumulado:</span>
-            <span class="text-belo-purple-text font-mono font-semibold">$5,000.00 USD</span>
-          </p>
-          <p class="text-belo-sm text-slate-400">Control estricto contra fuga de capitales y transacciones anómalas.</p>
+        <div class="p-3 bg-white/5 rounded-xl border border-white/5">
+          <p class="font-bold text-white flex justify-between m-0"><span>Límite diario</span><span class="text-belo-purple-text tabular-nums">$5,000 USD</span></p>
         </div>
-
-        <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
-          <p class="font-bold text-white flex items-center justify-between">
-            <span>🔑 Tú debes autorizar:</span>
-            <span class="text-belo-green-dim font-mono font-semibold">Token de 120s</span>
-          </p>
-          <p class="text-belo-sm text-slate-400">Tokens criptográficos de un solo uso. Impide Replay Attacks y ejecuciones no consentidas.</p>
+        <div class="p-3 bg-white/5 rounded-xl border border-white/5">
+          <p class="font-bold text-white flex justify-between m-0"><span>Autorización humana</span><span class="text-belo-green-dim">Token 120s</span></p>
         </div>
-
-        <div class="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
-          <p class="font-bold text-white flex items-center justify-between">
-            <span>💰 Comisión Fija Transparente:</span>
-            <span class="text-belo-green-dim font-mono font-semibold">0.0% en BeloTag ($0.00)</span>
-          </p>
-          <p class="text-belo-sm text-slate-400">Remesas entre cuentas Belo sin comisión vs ~7.5% de remesadoras tradicionales.</p>
+        <div class="p-3 bg-white/5 rounded-xl border border-white/5">
+          <p class="font-bold text-white flex justify-between m-0"><span>Comisión BeloTag</span><span class="text-belo-green-dim tabular-nums">0%</span></p>
         </div>
       </div>
-
-      <button onclick="toggleModal('rulesModal')" class="w-full bg-white/10 hover:bg-white/15 py-2.5 rounded-xl text-belo-sm font-semibold text-white transition">
-        Entendido
-      </button>
+      <button onclick="toggleModal('rulesModal')" class="w-full belo-btn-secondary py-2.5 text-sm font-semibold">Entendido</button>
     </div>
   </div>
 
-  <!-- Modal Inspector MCP Oficial de Belo -->
-  <div id="mcpModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-4">
-    <div class="glass w-full max-w-2xl rounded-2xl p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto border border-belo-purple/30">
+  <div id="mcpModal" class="fixed inset-0 z-50 bg-black/80 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl rounded-2xl p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto border border-belo-purple/30 bg-belo-surface">
       <div class="flex items-center justify-between pb-3 border-b border-white/10">
-        <div class="flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full bg-belo-green-dim animate-pulse"></span>
-          <h3 class="font-bold text-base text-white">Inspector MCP · Servidor Oficial Belo B2B</h3>
-        </div>
-        <button onclick="toggleModal('mcpModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+        <h3 class="font-bold text-base text-white m-0">Inspector MCP · Belo B2B</h3>
+        <button onclick="toggleModal('mcpModal')" class="text-slate-400 hover:text-white p-1" aria-label="Cerrar"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-belo-sm">
-        <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
-          <p class="text-slate-400 text-belo-caption uppercase font-bold tracking-wider">Endpoint Conectado</p>
-          <p class="font-mono text-belo-green-dim font-bold text-belo-sm truncate">https://b2b.belo.app/mcp</p>
-          <p class="text-belo-caption text-slate-400">Protocolo: Model Context Protocol (MCP) JSON-RPC 2.0</p>
-        </div>
-        <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
-          <p class="text-slate-400 text-belo-caption uppercase font-bold tracking-wider">Autenticación OAuth 2.0</p>
-          <p class="font-mono text-belo-purple-text font-bold text-belo-sm">Bifrost (https://bifrost.belo.app)</p>
-          <p class="text-belo-caption text-belo-green-dim">Bearer Token Activo (Auto-refresco habilitado)</p>
-        </div>
-      </div>
-
-      <!-- 5 Tools del Hackathon -->
-      <div class="space-y-2">
-        <p class="text-belo-sm font-bold text-slate-300">Herramientas Oficiales de Belo Integradas:</p>
-        <div class="space-y-1.5 text-belo-sm font-mono">
-          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
-            <div><strong class="text-belo-green-dim">1. belo_get_balances</strong> <span class="text-slate-400 text-belo-sm font-sans">· Saldos y rendimientos reales</span></div>
-            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-belo-caption">USDT 3.32% · BRL 17.3% · ARS 19%</span>
-          </div>
-          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
-            <div><strong class="text-belo-green-dim">2. belo_list_contacts</strong> <span class="text-slate-400 text-belo-sm font-sans">· Directorio y libreta Belo</span></div>
-            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-belo-caption">Directorio Activo</span>
-          </div>
-          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
-            <div><strong class="text-belo-green-dim">3. belo_preview_transfer</strong> <span class="text-slate-400 text-belo-sm font-sans">· Cotización TTL 60s</span></div>
-            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-belo-caption font-bold">0% Comisión BeloTag</span>
-          </div>
-          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
-            <div><strong class="text-belo-green-dim">4. belo_confirm_transfer</strong> <span class="text-slate-400 text-belo-sm font-sans">· Liquidación con Idempotency-Key</span></div>
-            <span class="px-2 py-0.5 rounded bg-belo-purple/10 text-belo-purple-text text-belo-caption">Human-in-the-Loop</span>
-          </div>
-          <div class="p-2.5 rounded-lg bg-black/30 border border-belo-green/20 flex items-center justify-between">
-            <div><strong class="text-belo-green-dim">5. belo_preview_pix_payout</strong> <span class="text-slate-400 text-belo-sm font-sans">· Pagar como local en Brasil</span></div>
-            <span class="px-2 py-0.5 rounded bg-belo-green/10 text-belo-green-dim text-belo-caption">Par USDT/BRL Live</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sección Sponsor de Voz: Sol AI / BuildSol -->
-      <div class="p-3 bg-gradient-to-r from-belo-navy/50 via-belo-green/10 to-belo-purple/10 rounded-xl border border-belo-green/20 space-y-2 text-belo-sm">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-belo-green-dim"></span>
-            <strong class="text-white">🎙️ Infraestructura de Voz Soberana: BuildSol AI (Sol AI Plus)</strong>
-          </div>
-          <span class="text-belo-caption font-mono text-belo-green-dim bg-belo-green/10 px-2 py-0.5 rounded border border-belo-green/30 font-semibold">SDK Activo</span>
-        </div>
-        <p class="text-belo-sm text-slate-300">Sintetizador TTS de baja latencia con acentos nativos regionales para inclusión financiera ("a prueba de abuelas"):</p>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-belo-caption font-mono">
-          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
-            <span class="text-slate-400 block">🇲🇽 México</span>
-            <span class="text-belo-green-dim font-bold">MXN · Femenina</span>
-          </div>
-          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
-            <span class="text-slate-400 block">🇨🇴 Colombia</span>
-            <span class="text-belo-green-dim font-bold">COP · Femenina</span>
-          </div>
-          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
-            <span class="text-slate-400 block">🇦🇷 Argentina</span>
-            <span class="text-belo-green-dim font-bold">ARS · Femenina</span>
-          </div>
-          <div class="p-1.5 rounded bg-black/40 border border-white/5 text-center">
-            <span class="text-slate-400 block">🇧🇷 Brasil / Latam</span>
-            <span class="text-belo-green-dim font-bold">BRL · PIX Rail</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="p-3 bg-belo-purple/10 rounded-xl border border-belo-purple/20 text-belo-sm text-slate-300">
-        <p class="font-semibold text-belo-purple-text mb-1">⚡ Modo Híbrido Resiliente:</p>
-        <p>BeloBridge opera contra la API de Belo en tiempo real. En caso de microcortes de red o latencia durante pitches, el Sticky Circuit Breaker preserva la experiencia sin bloquear transacciones.</p>
-      </div>
-
-      <button onclick="toggleModal('mcpModal')" class="w-full belo-btn-primary py-2.5 text-belo-sm">
-        Cerrar Inspector
-      </button>
+      <p class="text-sm text-slate-300 m-0">Endpoint <span class="font-mono text-belo-green-dim">b2b.belo.app/mcp</span> · OAuth Bifrost · preview/confirm human-in-the-loop.</p>
+      <button onclick="toggleModal('mcpModal')" class="w-full belo-btn-primary py-2.5 text-sm">Cerrar</button>
     </div>
   </div>
 
-  <script src="/static/format.js"></script>
+<script src="/static/format.js"></script>
   <script>
     const chatContainer = document.getElementById('chatContainer');
     const userInput = document.getElementById('userInput');
@@ -526,6 +360,7 @@
       CO: 'Mandar 100 dólares desde EE.UU. a @odramathison en Colombia',
       VE: 'Mandar 100 dólares desde EE.UU. a @joseramirez2861 en Venezuela',
       AR: 'Mandar 100 dólares desde EE.UU. a @hermano_arg en Argentina',
+      PE: 'Mandar 100 dólares desde EE.UU. a @joseramirez2861 en Perú',
       BR: 'Mandar 100 dólares desde EE.UU. a @ricardomatute en Brasil por PIX'
     };
 
@@ -850,11 +685,12 @@
 
     // Catálogo Soberano de Voces Regionales de Sol AI (BuildSol)
     const REGION_INFO = {
-      'MX': { flag: '🇲🇽', name: 'México', demonym: 'Mexicano', lang: 'es-MX', voiceId: 'v_388px7oworq2gt' },
-      'AR': { flag: '🇦🇷', name: 'Argentina', demonym: 'Argentino (Rioplatense)', lang: 'es-AR', voiceId: 'v_dkzut3dth2ll4c' },
-      'CO': { flag: '🇨🇴', name: 'Colombia', demonym: 'Colombiano', lang: 'es-CO', voiceId: 'v_aaasbr3650tioh' },
-      'VE': { flag: '🇻🇪', name: 'Venezuela', demonym: 'Venezolano', lang: 'es-VE', voiceId: 'v_zfm9s109d6naqd' },
-      'PE': { flag: '🇵🇪', name: 'Perú', demonym: 'Peruano', lang: 'es-PE', voiceId: 'v_pckmx71rc38qog' }
+      'MX': { flag: '🇲🇽', flagCode: 'mx', name: 'México', demonym: 'Mexicano', lang: 'es-MX', voiceId: 'v_388px7oworq2gt' },
+      'AR': { flag: '🇦🇷', flagCode: 'ar', name: 'Argentina', demonym: 'Argentino (Rioplatense)', lang: 'es-AR', voiceId: 'v_dkzut3dth2ll4c' },
+      'CO': { flag: '🇨🇴', flagCode: 'co', name: 'Colombia', demonym: 'Colombiano', lang: 'es-CO', voiceId: 'v_aaasbr3650tioh' },
+      'VE': { flag: '🇻🇪', flagCode: 've', name: 'Venezuela', demonym: 'Venezolano', lang: 'es-VE', voiceId: 'v_zfm9s109d6naqd' },
+      'PE': { flag: '🇵🇪', flagCode: 'pe', name: 'Perú', demonym: 'Peruano', lang: 'es-PE', voiceId: 'v_pckmx71rc38qog' },
+      'BR': { flag: '🇧🇷', flagCode: 'br', name: 'Brasil', demonym: 'Brasileño', lang: 'pt-BR', voiceId: 'v_388px7oworq2gt' }
     };
 
     let currentUserRegion = 'MX';
@@ -887,7 +723,26 @@
       return 'MX';
     }
 
+    function syncMockCountryDock(region) {
+      const info = REGION_INFO[region] || REGION_INFO.MX;
+      document.querySelectorAll('.mock-country').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.region === region);
+      });
+      const destFlag = document.getElementById('mockDestFlag');
+      const destName = document.getElementById('mockDestName');
+      if (destFlag) {
+        destFlag.src = `https://flagcdn.com/w40/${info.flagCode || 'mx'}.png`;
+        destFlag.alt = info.name;
+      }
+      if (destName) destName.textContent = info.name;
+      const input = document.getElementById('userInput');
+      if (input) {
+        input.placeholder = `Ej: Envía $200 USD a ${info.name}`;
+      }
+    }
+
     function setUserRegion(region, silent = false) {
+      syncMockCountryDock(region);
       if (!REGION_INFO[region]) region = 'MX';
       currentUserRegion = region;
       try { localStorage.setItem('belobridge_user_region', region); } catch(e) {}
