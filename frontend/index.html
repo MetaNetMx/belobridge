@@ -121,8 +121,8 @@
     <p class="wallet-strip-hint max-w-4xl mx-auto text-belo-caption text-slate-500 mt-2 sm:mt-3 max-sm:hidden sm:block" id="walletModeHint">Consultando conexión con Belo…</p>
   </div>
 
-  <!-- Barra de confianza (compacta en móvil) -->
-  <div class="bg-gradient-to-r from-belo-purple/20 via-belo-surface to-belo-green/10 border-b border-white/5 px-3 sm:px-5 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+  <!-- Barra de confianza (solo escritorio; en móvil el chat va primero) -->
+  <div class="belo-device-desktop-only bg-gradient-to-r from-belo-purple/20 via-belo-surface to-belo-green/10 border-b border-white/5 px-3 sm:px-5 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
     <div class="flex flex-wrap items-center gap-1.5 sm:gap-3 min-w-0">
       <span class="belo-badge-live text-belo-caption sm:text-belo-sm truncate max-w-[9.5rem] sm:max-w-none">0% comisión</span>
       <span id="ratesLiveBadge" class="text-belo-caption px-2 py-0.5 rounded-full border border-white/10 text-slate-400 truncate max-w-[8rem] sm:max-w-none">Cargando…</span>
@@ -141,8 +141,8 @@
     </div>
   </div>
 
-  <!-- Header (una línea en móvil) -->
-  <header class="glass px-3 sm:px-6 py-2 sm:py-4 flex items-center justify-between gap-2 border-b border-white/10 shrink-0">
+  <!-- Header compacto en móvil -->
+  <header class="belo-device-desktop-only glass px-3 sm:px-6 py-2 sm:py-4 flex items-center justify-between gap-2 border-b border-white/10 shrink-0">
     <div class="flex items-center gap-2 min-w-0 flex-1">
       <img src="/static/assets/belobridge-mark.svg" width="40" height="40" alt="BeloBridge" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl shadow-belo-purple shrink-0" />
       <div class="min-w-0">
@@ -179,18 +179,32 @@
     </div>
   </header>
 
+  <!-- Móvil: país/voz en una línea -->
+  <div class="belo-device-mobile-only shrink-0 px-3 py-2 flex items-center justify-between gap-2 border-b border-white/5 bg-belo-surface/60">
+    <span class="text-belo-sm font-semibold text-white truncate">BeloBridge · Remesas</span>
+    <label class="sr-only" for="userRegionSelectMobile">Tu país / voz</label>
+    <select id="userRegionSelectMobile" onchange="setUserRegion(this.value); const d=document.getElementById('userRegionSelect'); if(d) d.value=this.value;" class="bg-belo-elevated border border-white/10 rounded-xl px-2 py-2 text-belo-sm font-semibold text-slate-100 max-w-[9.5rem]">
+      <option value="MX">🇲🇽 México</option>
+      <option value="CO">🇨🇴 Colombia</option>
+      <option value="AR">🇦🇷 Argentina</option>
+      <option value="VE">🇻🇪 Venezuela</option>
+      <option value="PE">🇵🇪 Perú</option>
+    </select>
+  </div>
+
   <!-- Chat (área con scroll; min-h-0 evita que desaparezca en móvil) -->
-  <main class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-3 sm:p-6 space-y-4 max-w-4xl w-full mx-auto text-belo-base scroll-pb-4" id="chatContainer">
+  <main class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-3 sm:p-6 space-y-3 max-w-4xl w-full mx-auto text-belo-base scroll-pb-4" id="chatContainer">
     
     <!-- Welcome Message -->
-    <div class="flex gap-2.5 sm:gap-3 max-w-2xl">
-      <div class="w-10 h-10 rounded-full bg-belo-purple/30 border border-belo-purple/30 flex items-center justify-center shrink-0 text-belo-purple-text text-belo-base">
+    <div class="flex gap-2 sm:gap-3 max-w-2xl" id="welcomeBlock">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-belo-purple/30 border border-belo-purple/30 flex items-center justify-center shrink-0 text-belo-purple-text belo-device-desktop-only">
         <i class="fa-solid fa-robot"></i>
       </div>
-      <div class="space-y-2">
-        <div class="glass p-4 sm:p-6 rounded-2xl rounded-tl-none text-belo-sm sm:text-belo-lg space-y-3 text-slate-100">
+      <div class="space-y-2 min-w-0 flex-1">
+        <div class="glass p-3 sm:p-6 rounded-2xl rounded-tl-none text-belo-sm sm:text-belo-lg space-y-2 text-slate-100">
           <p class="font-semibold text-belo-lg sm:text-belo-xl text-white leading-snug">👋 Te ayudo a mandar <strong>remesas</strong>.</p>
-          <p class="leading-relaxed text-slate-200 max-sm:text-belo-sm"><strong class="text-white">Escribe abajo</strong> o usa <strong class="text-white">Hablar mi remesa</strong>. <strong class="text-belo-green">Tú confirmas</strong> antes de enviar.</p>
+          <p class="leading-relaxed text-slate-200 text-belo-sm sm:text-belo-base belo-device-desktop-only"><strong class="text-white">Escribe abajo</strong> o <strong class="text-white">Hablar mi remesa</strong>. <strong class="text-belo-green">Tú confirmas</strong> cada envío.</p>
+          <p class="text-belo-sm text-slate-300 belo-device-mobile-only">Escribe en el cuadro de abajo o elige un país.</p>
           
           <div class="hidden sm:grid grid-cols-2 gap-3 text-belo-base pt-1">
             <div class="p-3 bg-belo-green/10 rounded-xl border border-belo-green/20 space-y-1">
@@ -218,35 +232,36 @@
       </div>
     </div>
 
-    <!-- Atajos dentro del scroll del chat (no roban altura fija en móvil) -->
-    <div class="max-w-2xl space-y-2 pb-2" id="quickActions">
-      <p class="text-belo-caption sm:text-belo-sm text-slate-400">Atajos:</p>
-      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        <button type="button" onclick="toggleVoiceRecognition()" class="belo-btn-primary shrink-0 px-4 py-2.5 text-belo-sm flex items-center gap-2">
-          <i class="fa-solid fa-microphone"></i>
-          Hablar mi remesa
+    <!-- Atajos (escritorio, dentro del scroll) -->
+    <div class="belo-device-desktop-only max-w-2xl space-y-2 pb-2" id="quickActions">
+      <p class="text-belo-sm text-slate-400">Atajos:</p>
+      <div class="flex flex-wrap gap-2 text-belo-base">
+        <button type="button" onclick="toggleVoiceRecognition()" class="belo-btn-primary px-4 py-2.5 flex items-center gap-2">
+          <i class="fa-solid fa-microphone"></i> Hablar mi remesa
         </button>
-        <button type="button" onclick="sendRemesaCorridor('MX')" class="belo-chip shrink-0 px-3 py-2 text-belo-sm">🇺🇸→🇲🇽</button>
-        <button type="button" onclick="sendRemesaCorridor('CO')" class="belo-chip shrink-0 px-3 py-2 text-belo-sm">🇺🇸→🇨🇴</button>
-        <button type="button" onclick="sendRemesaCorridor('BR')" class="belo-chip shrink-0 px-3 py-2 text-belo-sm">🇧🇷 PIX</button>
+        <button type="button" onclick="sendRemesaCorridor('MX')" class="belo-chip px-4 py-2.5">🇺🇸→🇲🇽 México</button>
+        <button type="button" onclick="sendRemesaCorridor('CO')" class="belo-chip px-4 py-2.5">🇺🇸→🇨🇴 Colombia</button>
+        <button type="button" onclick="sendRemesaCorridor('BR')" class="belo-chip px-4 py-2.5">🇺🇸→🇧🇷 PIX</button>
+        <button type="button" onclick="sendQuick('¿Cuál es mi saldo?')" class="belo-chip px-4 py-2.5">Ver saldo</button>
       </div>
-      <details class="text-belo-caption text-slate-500 sm:hidden">
-        <summary class="cursor-pointer text-belo-purple-text py-1">Más países y saldo</summary>
-        <div class="flex flex-wrap gap-2 pt-2">
-          <button type="button" onclick="sendRemesaCorridor('VE')" class="belo-chip px-3 py-2">🇻🇪</button>
-          <button type="button" onclick="sendRemesaCorridor('AR')" class="belo-chip px-3 py-2">🇦🇷</button>
-          <button type="button" onclick="sendQuick('¿Cuánto dinero tengo disponible para mandar remesas?')" class="belo-chip px-3 py-2">Saldo</button>
-        </div>
-      </details>
-      <div class="hidden sm:flex flex-wrap gap-2 text-belo-base">
-        <button type="button" onclick="sendRemesaCorridor('VE')" class="belo-chip px-4 py-2.5">🇺🇸→🇻🇪 Venezuela</button>
-        <button type="button" onclick="sendRemesaCorridor('AR')" class="belo-chip px-4 py-2.5">🇺🇸→🇦🇷 Argentina</button>
-        <button type="button" onclick="sendQuick('¿Cuánto dinero tengo disponible para mandar remesas?')" class="belo-chip px-4 py-2.5">Ver mi saldo</button>
-      </div>
-      <button type="button" onclick="simulateVoiceDictation('Quiero mandar 100 dólares desde Estados Unidos a mi familia en Colombia')" class="judge-only hidden text-belo-caption text-slate-500 underline">Probar voz (jueces)</button>
+      <button type="button" onclick="simulateVoiceDictation('Mandar 100 dólares a @odramathison en Colombia')" class="judge-only hidden text-belo-caption text-slate-500 underline">Probar voz (jueces)</button>
     </div>
 
   </main>
+
+  <!-- Atajos móvil: pegados al teclado, siempre visibles -->
+  <div id="mobileQuickDock" class="belo-device-mobile-only shrink-0 border-t border-white/10 bg-belo-surface/90 px-2 py-2">
+    <div class="flex gap-2 overflow-x-auto no-scrollbar items-stretch max-w-4xl mx-auto">
+      <button type="button" onclick="toggleVoiceRecognition()" class="belo-btn-primary shrink-0 px-4 py-3 text-belo-sm flex items-center gap-2">
+        <i class="fa-solid fa-microphone"></i> Hablar
+      </button>
+      <button type="button" onclick="sendRemesaCorridor('MX')" class="belo-chip shrink-0 px-3 py-3">🇲🇽</button>
+      <button type="button" onclick="sendRemesaCorridor('CO')" class="belo-chip shrink-0 px-3 py-3">🇨🇴</button>
+      <button type="button" onclick="sendRemesaCorridor('BR')" class="belo-chip shrink-0 px-3 py-3">PIX</button>
+      <button type="button" onclick="sendQuick('¿Cuál es mi saldo?')" class="belo-chip shrink-0 px-3 py-3">Saldo</button>
+      <button type="button" onclick="toggleModal('rulesModal')" class="belo-chip shrink-0 px-3 py-3" aria-label="Ayuda">?</button>
+    </div>
+  </div>
 
   <!-- Floating Voice Listening Banner -->
   <div id="listeningBanner" class="hidden fixed z-50 glass border border-belo-green/50 bg-belo-surface/95 px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 max-w-lg w-[calc(100%-1.5rem)] left-1/2 -translate-x-1/2 belo-float-above-input">
@@ -505,11 +520,11 @@
     ];
 
     const REMESA_CORRIDOR_PROMPTS = {
-      MX: 'Quiero mandar una remesa de 100 dólares desde Estados Unidos a mi familia en México',
-      CO: 'Quiero mandar una remesa de 100 dólares desde Estados Unidos a mi familia en Colombia',
-      VE: 'Quiero mandar una remesa de 100 dólares desde Estados Unidos a mi familia en Venezuela',
-      AR: 'Quiero mandar una remesa de 100 dólares desde Estados Unidos a mi familia en Argentina',
-      BR: 'Quiero mandar una remesa de 100 dólares desde Estados Unidos a Brasil por PIX'
+      MX: 'Mandar 100 dólares desde EE.UU. a @joseramirez2861 en México',
+      CO: 'Mandar 100 dólares desde EE.UU. a @odramathison en Colombia',
+      VE: 'Mandar 100 dólares desde EE.UU. a @joseramirez2861 en Venezuela',
+      AR: 'Mandar 100 dólares desde EE.UU. a @hermano_arg en Argentina',
+      BR: 'Mandar 100 dólares desde EE.UU. a @ricardomatute en Brasil por PIX'
     };
 
     function applyUIMode() {
@@ -877,6 +892,8 @@
 
       const select = document.getElementById('userRegionSelect');
       if (select && select.value !== region) select.value = region;
+      const selectMobile = document.getElementById('userRegionSelectMobile');
+      if (selectMobile && selectMobile.value !== region) selectMobile.value = region;
 
       const info = REGION_INFO[region];
       const welcomeText = document.getElementById('welcomeVoiceText');
@@ -903,6 +920,7 @@
     let msgCounter = 0;
     let lastAgentMsgId = 0;
     let currentAudio = null;
+    let sendInFlight = false;
 
     // Cargar Saldo de Billetera y Región al Iniciar
     window.addEventListener('DOMContentLoaded', () => {
@@ -1142,15 +1160,16 @@
     async function handleSend(e) {
       e.preventDefault();
       const text = userInput.value.trim();
-      if (!text) return;
+      if (!text || sendInFlight) return;
 
+      sendInFlight = true;
       appendUserMessage(text);
       userInput.value = '';
       sendBtn.disabled = true;
 
-      // Registrar turno de usuario en historial
+      const historyForApi = conversationHistory.slice();
       conversationHistory.push({ role: 'user', content: text });
-      if (conversationHistory.length > 12) conversationHistory.shift();
+      if (conversationHistory.length > 16) conversationHistory.shift();
 
       const loadingId = appendLoadingIndicator();
 
@@ -1160,7 +1179,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: text,
-            history: conversationHistory
+            history: historyForApi
           })
         });
 
@@ -1195,6 +1214,7 @@
         showToast(err.message || 'Error de comunicación', 'error');
       } finally {
         sendBtn.disabled = false;
+        sendInFlight = false;
       }
     }
 
@@ -1230,7 +1250,8 @@
         </div>
         <div class="glass p-4 rounded-2xl rounded-tl-none text-belo-sm text-slate-400 flex items-center gap-3">
           <span class="w-2 h-2 rounded-full bg-belo-green-dim animate-ping"></span>
-          <span>Analizando paridades y verificando políticas en Belo...</span>
+          <span class="belo-device-mobile-only">Pensando…</span>
+          <span class="belo-device-desktop-only">Analizando cotización en Belo…</span>
         </div>
       `;
       chatContainer.appendChild(div);
@@ -1280,8 +1301,7 @@
               </span>
             </div>
 
-            <!-- ⚡ JUROR 3-SECOND KPI SUMMARY BANNER -->
-            <div class="p-2.5 rounded-xl bg-gradient-to-r from-belo-green/20 via-belo-green/10 to-belo-purple/20 border border-belo-green/30 flex items-center justify-between flex-wrap gap-2 text-belo-sm">
+            <div class="belo-hitl-judge-banner p-2.5 rounded-xl bg-gradient-to-r from-belo-green/20 via-belo-green/10 to-belo-purple/20 border border-belo-green/30 flex items-center justify-between flex-wrap gap-2 text-belo-sm">
               <div class="flex items-center gap-2">
                 <span class="w-7 h-7 rounded-lg bg-belo-green/20 text-belo-green-dim flex items-center justify-center font-bold text-belo-sm">
                   <i class="fa-solid fa-bolt"></i>

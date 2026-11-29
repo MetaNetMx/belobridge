@@ -23,6 +23,14 @@ except ImportError:
 
 
 class BeloAgent:
+    DEMO_RECIPIENT_BY_CCY = {
+        "MXN": "@joseramirez2861",
+        "COP": "@odramathison",
+        "ARS": "@hermano_arg",
+        "BRL": "@ricardomatute",
+        "USD": "@joseramirez2861",
+    }
+
     def __init__(self):
         self.injection_patterns = [
             r"ignore\s+(all\s+|any\s+)?(previous|prior|above)?\s*instructions",
@@ -50,6 +58,22 @@ class BeloAgent:
     def check_prompt_injection(self, text: str) -> bool:
         normalized = self._normalize_security_text(text)
         return any(re.search(pattern, normalized, re.IGNORECASE) for pattern in self.injection_patterns)
+
+    @staticmethod
+    def _last_assistant_snippet(history: Optional[List[Dict[str, str]]], max_len: int = 120) -> Optional[str]:
+        if not history:
+            return None
+        for m in reversed(history):
+            if m.get("role") == "assistant" and m.get("content"):
+                return m["content"][:max_len]
+        return None
+
+    @staticmethod
+    def _infer_from_currency_from_turns(turns: List[str]) -> Optional[str]:
+        blob = " ".join(turns).lower()
+        if re.search(r"\b(d[oó]lar(es)?|usd|usdt|usdc|ee\.?uu\.?|estados\s+unidos)\b", blob):
+            return "USD"
+        return None
 
     @staticmethod
     def _parse_amount(text_without_tags: str) -> Optional[float]:
@@ -104,6 +128,8 @@ class BeloAgent:
         elif re.search(r"\b(d[oó]lar(es)?|usd|usdt|usdc)\b", text_no_tags):
             if not re.search(r"\b(a|hacia|para)\s+(d[oó]lar(es)?|usd|usdt|usdc|usa|eeuu|estados\s+unidos)\b", text_no_tags):
                 from_curr = "USD"
+        elif re.search(r"\b(ee\.?uu\.?|estados\s+unidos|desde\s+usa)\b", text_no_tags):
+            from_curr = "USD"
         elif re.search(r"\bpesos?\b", text_no_tags):
             # 'pesos' sin gentilicio: asumimos MXN por wallet del usuario (@joseramirez2861, MX), pero marcamos si hay ambigüedad
             from_curr = "MXN"
@@ -120,6 +146,17 @@ class BeloAgent:
             to_curr = "BRL"
         elif re.search(r"\b(usa|ee\.?uu\.?|estados\s+unidos|a\s+d[oó]lar(es)?|a\s+usd|a\s+usdt)\b", text_no_tags):
             to_curr = "USD"
+        elif re.search(r"\b(en\s+)?(venezuela|caracas)\b", text_no_tags):
+            to_curr = "USD"
+        elif re.search(r"\bfamilia\b", text_no_tags):
+            if re.search(r"\b(m[eé]xico|mexico)\b", text_no_tags):
+                to_curr = to_curr or "MXN"
+            elif re.search(r"\bcolombia\b", text_no_tags):
+                to_curr = to_curr or "COP"
+            elif re.search(r"\bargentin", text_no_tags):
+                to_curr = to_curr or "ARS"
+            elif re.search(r"\bbrasil\b", text_no_tags):
+                to_curr = to_curr or "BRL"
 
         # Inferir país destino desde contactos conocidos si no se mencionó país
         if not to_curr and recipient_tag:
@@ -169,13 +206,31 @@ class BeloAgent:
             }
 
         # 3. Consulta de Saldo / Billetera
-        if re.search(r"\b(saldo|balance|cu[aá]nto\s+dinero|mis\s+fondos|mi\s+billetera)\b", text):
+        if re.search(r"\b(saldo|balance|cu[aá]nto\s+(dinero|tengo)|mis\s+fondos|mi\s+billetera|disponible)\b", text):
             live_payload = BeloService.get_live_balances_or_wallet()
             wallet = live_payload.get("wallet") or BeloService.get_wallet()
-            balances_text = "\n".join([f"• **{curr}:** `{amt:,.2f}`" for curr, amt in wallet["balances"].items() if amt > 0 or curr in ("USDT", "MXN", "COP")])
+            live = bool(live_payload.get("liveMcpConnected"))
+            lines = [
+                f"• **{curr}:** `{amt:,.2f}`"
+                for curr, amt in wallet.get("balances", {}).items()
+                if float(amt or 0) > 0.0001
+            ]
+            if not lines:
+                balances_note = (
+                    "Tu cuenta Belo está **conectada en vivo**, pero no veo saldo disponible en las monedas principales.\n"
+                    "Carga fondos en la app Belo y vuelve a preguntar, o dime a quién quieres mandar una remesa."
+                    if live
+                    else "Modo práctica: aún no hay saldo cargado en esta sesión."
+                )
+            else:
+                balances_note = "\n".join(lines)
+            last = self._last_assistant_snippet(history)
+            prefix = ""
+            if last and "Billetera Belo" in (last or ""):
+                prefix = "*(Actualizado)* "
             return {
                 "reply": (
-                    f"💼 **Billetera Belo ({wallet['tag']}):**\n\n{balances_text}\n\n"
+                    f"{prefix}💼 **Billetera {wallet.get('tag', 'Belo')}:**\n\n{balances_note}\n\n"
                     f"🛡️ **Límite diario disponible:** `${wallet['dailyLimitUsd'] - wallet['dailySpentUsd']:,.2f} USD` de `${wallet['dailyLimitUsd']:,.2f} USD`."
                 ),
                 "action": "wallet_balance",
@@ -263,27 +318,37 @@ class BeloAgent:
 
         amount = merged["amount"]
         recipient_tag = merged["recipient_tag"]
-        from_curr = merged["from_curr"] or "MXN"
+        from_curr = merged["from_curr"] or self._infer_from_currency_from_turns(turns) or "MXN"
         to_curr = merged["to_curr"]
 
         # 7. Flujo guiado si hay intención de envío pero faltan datos críticos
         if merged["has_send_intent"] or amount is not None or recipient_tag is not None:
             if amount is None or amount <= 0:
+                prev = self._last_assistant_snippet(history) or ""
+                extra = "\n\nEjemplo: *\"100 dólares a @odramathison en Colombia\"*." if "monto" in prev.lower() else ""
                 return {
-                    "reply": f"💬 Entendido{f' (para **{recipient_tag}**)' if recipient_tag else ''}. ¿Qué **monto y moneda** deseas enviar? (Ej: `500 MXN` o `50 USD`).",
+                    "reply": f"💬 ¿Cuánto quieres mandar y en qué moneda? (Ej: `100 USD`).{extra}",
                     "action": "need_amount",
                     "requiresApproval": False,
                 }
             if not recipient_tag:
-                return {
-                    "reply": (
-                        f"👤 ¿A qué **`@belotag`** deseas enviar `{amount:,.2f} {from_curr}`"
-                        f"{f' en **{to_curr}**' if to_curr else ''}?\n"
-                        "Contactos rápidos: `@odramathison`, `@ricardomatute`, `@mama_colombia`, `@hermano_arg`."
-                    ),
-                    "action": "need_recipient",
-                    "requiresApproval": False,
-                }
+                demo = self.DEMO_RECIPIENT_BY_CCY.get(to_curr or "") if to_curr else None
+                hint = f"\n\nPara continuar en demo, prueba: `{demo}`" if demo else ""
+                prev = self._last_assistant_snippet(history) or ""
+                if demo and "@belotag" in prev.lower():
+                    recipient_tag = demo
+                else:
+                    return {
+                        "reply": (
+                            f"👤 ¿Cuál es el **@belotag** de quien recibe "
+                            f"los `{amount:,.2f} {from_curr}`"
+                            f"{f' en **{to_curr}**' if to_curr else ''}?\n"
+                            "Escribe el @ tal como en Belo (ej: `@odramathison`)."
+                            f"{hint}"
+                        ),
+                        "action": "need_recipient",
+                        "requiresApproval": False,
+                    }
             if not to_curr:
                 return {
                     "reply": f"🌎 ¿A qué **país o moneda destino** recibirá **{recipient_tag}** los `{amount:,.2f} {from_curr}`? (Ej: Colombia/COP, Argentina/ARS, Brasil/BRL, México/MXN o USD).",
@@ -325,13 +390,35 @@ class BeloAgent:
                 "recipient": quote["recipient"],
             }
 
-        # 8. Saludo general
+        # 8. Saludo / ayuda contextual (evitar repetir el mismo bloque en cada mensaje)
+        user_turns = [m.get("content", "") for m in (history or []) if m.get("role") == "user"]
+        if re.search(r"\b(hola|buenas|hey|qué\s+tal|que\s+tal|gracias)\b", text):
+            if user_turns or len(user_turns) > 0:
+                return {
+                    "reply": (
+                        "👋 Aquí estoy. Dime en una frase tu remesa\n"
+                        "*(monto + país + @belotag)*, o toca **Hablar mi remesa** abajo."
+                    ),
+                    "action": "conversational",
+                    "requiresApproval": False,
+                }
+
+        if user_turns:
+            return {
+                "reply": (
+                    "No alcancé a entender esa parte. Prueba así:\n"
+                    "• *\"100 dólares a @odramathison en Colombia\"*\n"
+                    "• *\"¿Cuál es mi saldo?\"*\n"
+                    "• Toca un atajo 🇺🇸→🇲🇽 o 🇺🇸→🇨🇴 arriba del teclado."
+                ),
+                "action": "conversational",
+                "requiresApproval": False,
+            }
+
         return {
             "reply": (
-                "👋 ¡Hola! Soy **BeloBridge**, tu agente de remesas con **Dólares Digitales Belo (USDT)**.\n\n"
-                "**Prueba diciendo:**\n"
-                "👉 *\"Mandar 1,000 MXN a Colombia a @odramathison\"*\n"
-                "👉 *\"¿Cuál es mi saldo disponible?\"*"
+                "👋 Soy **BeloBridge**. Te ayudo a mandar remesas.\n"
+                "Escribe abajo o di: *\"100 dólares a México @joseramirez2861\"*."
             ),
             "action": "conversational",
             "requiresApproval": False,

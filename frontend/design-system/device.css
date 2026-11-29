@@ -102,3 +102,15 @@ html.belo-device-desktop #appFrame {
   margin-right: auto;
   width: 100%;
 }
+
+html.belo-device-mobile #mobileQuickDock {
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+}
+
+html.belo-device-mobile #chatFooter {
+  padding-top: 0.35rem;
+}
+
+html.belo-device-mobile .belo-hitl-judge-banner {
+  display: none !important;
+}
