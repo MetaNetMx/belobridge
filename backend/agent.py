@@ -71,9 +71,36 @@ class BeloAgent:
     @staticmethod
     def _infer_from_currency_from_turns(turns: List[str]) -> Optional[str]:
         blob = " ".join(turns).lower()
+        if any("$" in t for t in turns):
+            return "USD"
         if re.search(r"\b(d[oó]lar(es)?|usd|usdt|usdc|ee\.?uu\.?|estados\s+unidos)\b", blob):
             return "USD"
         return None
+
+    @staticmethod
+    def _looks_like_dollar_intent(turns: List[str]) -> bool:
+        blob = " ".join(turns).lower()
+        return "$" in blob or bool(
+            re.search(r"\b(d[oó]lar(es)?|usd|usdt|usdc|ee\.?uu\.?|estados\s+unidos)\b", blob)
+        )
+
+    @staticmethod
+    def _is_low_signal_turn(raw: str) -> bool:
+        """Dictado o mensajes que no aportan slots (evita cotizar con datos viejos)."""
+        t = (raw or "").strip().lower()
+        if len(t) <= 2:
+            return True
+        if re.search(r"@(?!)", t):
+            return False
+        if re.search(r"\d", t):
+            return False
+        noise = {
+            "hora", "hola", "oka", "ok", "okay", "si", "sí", "dale", "listo", "gracias",
+            "obra", "obra más", "obras", "más", "mas", "bueno", "bien", "aja", "ah",
+        }
+        if t in noise:
+            return True
+        return len(t) < 6 and not re.search(r"\b(mandar|enviar|colombia|mexico|dolar|usd)\b", t)
 
     @staticmethod
     def _parse_amount(text_without_tags: str) -> Optional[float]:
@@ -107,6 +134,9 @@ class BeloAgent:
         text_no_tags = re.sub(r"@[a-z0-9_-]+", " ", lower)
         amount = BeloAgent._parse_amount(text_no_tags)
 
+        # Símbolo $ antes del número ⇒ USD (ej. "$1", "por ejemplo $1")
+        dollar_from_symbol = bool(re.search(r"\$\s*\d", lower) or (amount is not None and "$" in lower))
+
         # 2. Detección explícita de monedas (específicas primero antes de 'pesos' genérico)
         from_curr = None
         to_curr = None
@@ -134,6 +164,9 @@ class BeloAgent:
             # 'pesos' sin gentilicio: asumimos MXN por wallet del usuario (@joseramirez2861, MX), pero marcamos si hay ambigüedad
             from_curr = "MXN"
             ambiguous_pesos = True
+
+        if dollar_from_symbol:
+            from_curr = "USD"
 
         # Destino por país o moneda destino explícita
         if re.search(r"\b(colombia|cop|pesos?\s+colombianos?)\b", text_no_tags) and from_curr != "COP":
@@ -321,6 +354,29 @@ class BeloAgent:
         from_curr = merged["from_curr"] or self._infer_from_currency_from_turns(turns) or "MXN"
         to_curr = merged["to_curr"]
 
+        if self._looks_like_dollar_intent(turns):
+            from_curr = "USD"
+
+        if self._is_low_signal_turn(raw) and merged["has_send_intent"] and amount is not None:
+            prev = self._last_assistant_snippet(history) or ""
+            if "mínimo" in prev.lower() or "belotag" in prev.lower():
+                return {
+                    "reply": (
+                        "No capté bien esa frase (a veces pasa con el micrófono).\n"
+                        "Escríbelo así en una línea:\n"
+                        "*\"1 dólar a @odramathison en Colombia\"*"
+                    ),
+                    "action": "need_clarification",
+                    "requiresApproval": False,
+                }
+
+        # Demo hackathon: si ya dijeron país destino, usar contacto ejemplo
+        if not recipient_tag and to_curr:
+            demo_tag = self.DEMO_RECIPIENT_BY_CCY.get(to_curr)
+            colombia_in_chat = any(re.search(r"\bcolombia\b", t, re.I) for t in turns)
+            if demo_tag and (colombia_in_chat or to_curr == "COP"):
+                recipient_tag = demo_tag
+
         # 7. Flujo guiado si hay intención de envío pero faltan datos críticos
         if merged["has_send_intent"] or amount is not None or recipient_tag is not None:
             if amount is None or amount <= 0:
@@ -333,9 +389,7 @@ class BeloAgent:
                 }
             if not recipient_tag:
                 demo = self.DEMO_RECIPIENT_BY_CCY.get(to_curr or "") if to_curr else None
-                hint = f"\n\nPara continuar en demo, prueba: `{demo}`" if demo else ""
-                prev = self._last_assistant_snippet(history) or ""
-                if demo and "@belotag" in prev.lower():
+                if demo:
                     recipient_tag = demo
                 else:
                     return {
@@ -344,7 +398,6 @@ class BeloAgent:
                             f"los `{amount:,.2f} {from_curr}`"
                             f"{f' en **{to_curr}**' if to_curr else ''}?\n"
                             "Escribe el @ tal como en Belo (ej: `@odramathison`)."
-                            f"{hint}"
                         ),
                         "action": "need_recipient",
                         "requiresApproval": False,
@@ -365,11 +418,29 @@ class BeloAgent:
             )
 
             if quote.get("error"):
-                return {
-                    "reply": f"❌ **No pudimos procesar la cotización:**\n\n{quote.get('message')}",
-                    "action": "policy_rejected",
-                    "requiresApproval": False,
-                }
+                code = quote.get("code")
+                if code == "AMOUNT_TOO_SMALL" and from_curr != "USD" and self._looks_like_dollar_intent(turns):
+                    from_curr = "USD"
+                    quote = BeloService.calculate_quote(
+                        amount=amount,
+                        from_curr=from_curr,
+                        to_curr=to_curr,
+                        recipient_tag=recipient_tag,
+                        sender_tag="@joseramirez2861",
+                    )
+                if quote.get("error"):
+                    extra = ""
+                    if code == "AMOUNT_TOO_SMALL":
+                        extra = (
+                            "\n\n💡 Si querías **$1 USD**, escribe: "
+                            "*\"1 dólar a @odramathison en Colombia\"*. "
+                            f"Mínimo operativo: **$0.50 USD**."
+                        )
+                    return {
+                        "reply": f"❌ **No pudimos procesar la cotización:**\n\n{quote.get('message')}{extra}",
+                        "action": "policy_rejected",
+                        "requiresApproval": False,
+                    }
 
             notes = []
             if merged["ambiguous_pesos"] and from_curr == "MXN":
@@ -377,11 +448,18 @@ class BeloAgent:
             if quote.get("funding", {}).get("usedUsdtFallback"):
                 notes.append(f"⚡ *Saldo en {from_curr} insuficiente: se respaldará debitando **${quote['funding']['amount']:,.2f} USDT**.*")
 
+            demo_note = ""
+            if recipient_tag in self.DEMO_RECIPIENT_BY_CCY.values() and not any(
+                recipient_tag.lower() in (t or "").lower() for t in turns
+            ):
+                demo_note = f"\n\n_Usé el contacto de ejemplo **{recipient_tag}** para Colombia (demo). Cambia el @ si es otra persona._"
+
             note_block = ("\n\n" + "\n".join(notes)) if notes else ""
             return {
                 "reply": (
                     f"¡Listo! Aquí tienes el resumen para **{recipient_tag}**. "
-                    f"La transferencia por BeloTag es **100% gratuita ($0 comisión)** y el precio está garantizado por **{quote['ttlSeconds']}s**.{note_block}"
+                    f"Envías **`{amount:,.2f} {from_curr}`** y el precio está garantizado **{quote['ttlSeconds']}s** "
+                    f"(comisión BeloTag **0%**).{demo_note}{note_block}"
                 ),
                 "action": "require_human_confirmation",
                 "requiresApproval": True,
